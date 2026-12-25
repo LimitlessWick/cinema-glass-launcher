@@ -1,6 +1,6 @@
 {
-  "versionCode": 6,
-  "versionName": "3.1.0",
+  "versionCode": 7,
+  "versionName": "3.2.0",
   "apkUrl": "https://limitlesswick.github.io/cinema-glass-launcher/cg.apk",
-  "notes": "Grab-to-Reorder dock, focus memory & overlay focus trapping, instant disk icon cache, auto-switch tabs on focus, live Volume/Mute bar, Sleep Timer with pitch-black curtain, Recent Apps strip, smart Resume pill on Home, minimal top-bar weather, and Twilight / OLED Black backdrop toggle."
+  "notes": "Sliding capsule tab bar, upgraded ambient screensaver (live weather pill, Twilight/OLED Black, Start Now & Idle Timer 5/10/15m), pre-cached icon ambient halos & tactile lift, optional UI click sounds, auto day/night tint, Now-Playing bar in Control Center, and smooth 180ms wake fade-in."
 }
