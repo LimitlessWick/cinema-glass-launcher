@@ -4,8 +4,6 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -24,19 +22,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cinemaglass.launcher.model.DockStyle
 import com.cinemaglass.launcher.model.TvApp
-import com.cinemaglass.launcher.ui.theme.ChalkColors
-import com.cinemaglass.launcher.ui.theme.ChalkFonts
-import com.cinemaglass.launcher.ui.theme.tvFastFocusable
+import com.cinemaglass.launcher.ui.theme.GlassColors
+import com.cinemaglass.launcher.ui.theme.liquidGlassSurface
+import com.cinemaglass.launcher.ui.theme.tvGlassFocusable
 
 @Composable
 fun AppDock(
@@ -50,7 +49,7 @@ fun AppDock(
     modifier: Modifier = Modifier
 ) {
     val tileW by animateDpAsState(
-        targetValue = if (dockStyle == DockStyle.BANNERS) 118.dp else 68.dp,
+        targetValue = if (dockStyle == DockStyle.BANNERS) 116.dp else 68.dp,
         animationSpec = tween(durationMillis = 120, easing = FastOutSlowInEasing),
         label = "dockTileW"
     )
@@ -59,8 +58,6 @@ fun AppDock(
         animationSpec = tween(durationMillis = 120, easing = FastOutSlowInEasing),
         label = "dockTileH"
     )
-    val tileCorner = if (dockStyle == DockStyle.BANNERS) 14.dp else 16.dp
-    val dockShape = RoundedCornerShape(24.dp)
 
     Box(
         modifier = modifier
@@ -69,13 +66,13 @@ fun AppDock(
         contentAlignment = Alignment.Center
     ) {
         Box(
-            modifier = Modifier
-                .clip(dockShape)
-                .background(ChalkColors.Panel, dockShape)
-                .border(1.dp, ChalkColors.Border, dockShape)
+            modifier = Modifier.liquidGlassSurface(
+                shape = RoundedCornerShape(26.dp),
+                bgColor = GlassColors.PillBg
+            )
         ) {
             LazyRow(
-                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 14.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -87,12 +84,11 @@ fun AppDock(
                                 m.focusRequester(firstTileFocusRequester)
                             } else m
                         }
-                        .tvFastFocusable(
-                            cornerRadius = tileCorner,
-                            focusedScale = 1.10f,
-                            unfocusedBg = ChalkColors.TileBg,
-                            unfocusedBorder = ChalkColors.Border,
-                            focusedBorder = ChalkColors.Accent,
+                        .tvGlassFocusable(
+                            cornerRadius = 15.dp,
+                            focusedScale = 1.09f,
+                            unfocusedBg = GlassColors.TileBg,
+                            showFocusSheen = true,
                             onFocused = { onFocusApp(app) },
                             onLongClick = { onOpenAppOptions(app) },
                             onClick = { onLaunchApp(app) }
@@ -112,13 +108,12 @@ fun AppDock(
                                     m.focusRequester(firstTileFocusRequester)
                                 } else m
                             }
-                            .tvFastFocusable(
-                                cornerRadius = tileCorner,
-                                focusedScale = 1.10f,
-                                focusedBg = Color(0x33E6ECFB),
-                                unfocusedBg = Color(0x1AE6ECFB),
-                                unfocusedBorder = ChalkColors.Border,
-                                focusedBorder = ChalkColors.Accent,
+                            .tvGlassFocusable(
+                                cornerRadius = 15.dp,
+                                focusedScale = 1.09f,
+                                focusedBg = Color(0x36FFFFFF),
+                                unfocusedBg = Color(0x1EFFFFFF),
+                                showFocusSheen = true,
                                 onClick = onOpenAllApps
                             ),
                         contentAlignment = Alignment.Center
@@ -126,8 +121,8 @@ fun AppDock(
                         Icon(
                             imageVector = Icons.Rounded.Apps,
                             contentDescription = "All Apps",
-                            tint = ChalkColors.Chalk,
-                            modifier = Modifier.size(28.dp)
+                            tint = GlassColors.TextPrimary,
+                            modifier = Modifier.size(26.dp)
                         )
                     }
                 }
@@ -188,8 +183,9 @@ private fun DockTileArtwork(app: TvApp, dockStyle: DockStyle) {
 private fun AppFallbackMonogram(label: String) {
     Text(
         text = label.take(2).uppercase(),
-        color = ChalkColors.Chalk,
-        fontFamily = ChalkFonts.Title,
-        fontSize = 20.sp
+        color = GlassColors.TextPrimary,
+        fontFamily = FontFamily.SansSerif,
+        fontSize = 18.sp,
+        fontWeight = FontWeight.SemiBold
     )
 }

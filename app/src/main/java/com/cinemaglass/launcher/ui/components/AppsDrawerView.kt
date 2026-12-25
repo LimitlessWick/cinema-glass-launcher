@@ -2,7 +2,6 @@ package com.cinemaglass.launcher.ui.components
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.PushPin
@@ -30,15 +30,16 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cinemaglass.launcher.model.AppsFilter
 import com.cinemaglass.launcher.model.TvApp
-import com.cinemaglass.launcher.ui.theme.ChalkColors
-import com.cinemaglass.launcher.ui.theme.ChalkFonts
-import com.cinemaglass.launcher.ui.theme.ChalkUnderline
-import com.cinemaglass.launcher.ui.theme.tvFastFocusable
+import com.cinemaglass.launcher.ui.theme.GlassColors
+import com.cinemaglass.launcher.ui.theme.liquidGlassSurface
+import com.cinemaglass.launcher.ui.theme.tvGlassFocusable
 
 @Composable
 fun AppsDrawerView(
@@ -50,85 +51,91 @@ fun AppsDrawerView(
     onOpenAppOptions: (TvApp) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val panelShape = RoundedCornerShape(22.dp)
     Column(
         modifier = modifier
             .fillMaxSize()
-            .clip(panelShape)
-            .background(ChalkColors.Panel, panelShape)
-            .border(1.dp, ChalkColors.Border, panelShape)
-            .padding(horizontal = 24.dp, vertical = 18.dp)
+            .padding(horizontal = 8.dp, vertical = 6.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Column {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Text(
-                        text = "Apps",
-                        color = ChalkColors.Chalk,
-                        fontFamily = ChalkFonts.Title,
-                        fontSize = 30.sp,
-                        lineHeight = 32.sp
-                    )
-                    Text(
-                        text = "${apps.size}",
-                        color = ChalkColors.ChalkMuted,
-                        fontFamily = ChalkFonts.Body,
-                        fontSize = 14.sp
-                    )
-                }
-                ChalkUnderline(width = 48.dp, height = 2.5.dp)
+            Row(
+                verticalAlignment = Alignment.Bottom,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    text = "Apps",
+                    color = GlassColors.TextPrimary,
+                    fontFamily = FontFamily.SansSerif,
+                    fontSize = 28.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = (-0.5).sp
+                )
+                Text(
+                    text = "${apps.size}",
+                    color = GlassColors.TextSecondary,
+                    fontFamily = FontFamily.SansSerif,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Medium,
+                    modifier = Modifier.padding(bottom = 4.dp)
+                )
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+
+            // Segmented Liquid Glass filter pill
+            Row(
+                modifier = Modifier
+                    .liquidGlassSurface(CircleShape, GlassColors.PillBg)
+                    .padding(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
                 AppsFilter.entries.forEach { filter ->
                     val selected = filter == activeFilter
                     Box(
                         modifier = Modifier
-                            .tvFastFocusable(
+                            .height(30.dp)
+                            .tvGlassFocusable(
                                 cornerRadius = 999.dp,
-                                focusedScale = 1.05f,
-                                focusedBg = if (selected) ChalkColors.Chalk else Color(0x28E6ECFB),
-                                unfocusedBg = if (selected) ChalkColors.Chalk else ChalkColors.TileBg,
-                                unfocusedBorder = if (selected) Color.Transparent else ChalkColors.Border,
-                                focusedBorder = ChalkColors.Accent,
+                                focusedScale = 1.04f,
+                                focusedBg = if (selected) GlassColors.ActivePill else Color(0x28FFFFFF),
+                                unfocusedBg = if (selected) GlassColors.ActivePill else Color.Transparent,
+                                showUnfocusedBorder = false,
+                                showFocusSheen = false,
                                 onClick = { onSelectFilter(filter) }
                             )
-                            .padding(horizontal = 14.dp, vertical = 6.dp)
+                            .padding(horizontal = 14.dp),
+                        contentAlignment = Alignment.Center
                     ) {
                         Text(
                             text = filter.label,
-                            color = if (selected) ChalkColors.Bg else ChalkColors.Chalk,
-                            fontFamily = ChalkFonts.Body,
-                            fontSize = 13.sp
+                            color = if (selected) GlassColors.TextOnLight else GlassColors.TextSecondary,
+                            fontFamily = FontFamily.SansSerif,
+                            fontSize = 12.sp,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
                         )
                     }
                 }
             }
         }
 
-        Spacer(modifier = Modifier.height(14.dp))
+        Spacer(modifier = Modifier.height(18.dp))
 
         if (apps.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text(
-                    text = "No apps found.",
-                    color = ChalkColors.ChalkMuted,
-                    fontFamily = ChalkFonts.Body,
+                    text = "No apps found",
+                    color = GlassColors.TextSecondary,
+                    fontFamily = FontFamily.SansSerif,
                     fontSize = 15.sp
                 )
             }
         } else {
             LazyVerticalGrid(
                 columns = GridCells.Fixed(5),
-                contentPadding = PaddingValues(bottom = 12.dp, top = 6.dp, start = 2.dp, end = 2.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                contentPadding = PaddingValues(bottom = 16.dp, top = 6.dp, start = 4.dp, end = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(20.dp),
+                horizontalArrangement = Arrangement.spacedBy(18.dp),
                 modifier = Modifier.fillMaxSize()
             ) {
                 items(apps, key = { it.packageName }) { app ->
@@ -138,12 +145,11 @@ fun AppsDrawerView(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .aspectRatio(16f / 9f)
-                                .tvFastFocusable(
-                                    cornerRadius = 14.dp,
-                                    focusedScale = 1.06f,
-                                    unfocusedBg = ChalkColors.TileBg,
-                                    unfocusedBorder = ChalkColors.Border,
-                                    focusedBorder = ChalkColors.Accent,
+                                .tvGlassFocusable(
+                                    cornerRadius = 16.dp,
+                                    focusedScale = 1.08f,
+                                    unfocusedBg = GlassColors.TileBg,
+                                    showFocusSheen = true,
                                     onLongClick = { onOpenAppOptions(app) },
                                     onClick = { onLaunchApp(app) }
                                 ),
@@ -166,35 +172,37 @@ fun AppsDrawerView(
                                 )
                                 else -> Text(
                                     text = app.label.take(2).uppercase(),
-                                    color = ChalkColors.Chalk,
-                                    fontFamily = ChalkFonts.Title,
-                                    fontSize = 22.sp
+                                    color = GlassColors.TextPrimary,
+                                    fontFamily = FontFamily.SansSerif,
+                                    fontSize = 20.sp,
+                                    fontWeight = FontWeight.SemiBold
                                 )
                             }
                             if (isPinned) {
                                 Box(
                                     modifier = Modifier
                                         .align(Alignment.TopEnd)
-                                        .padding(6.dp)
-                                        .clip(RoundedCornerShape(999.dp))
-                                        .background(ChalkColors.PanelSolid)
+                                        .padding(7.dp)
+                                        .clip(CircleShape)
+                                        .background(Color(0x990A0D14))
                                         .padding(4.dp)
                                 ) {
                                     Icon(
                                         imageVector = Icons.Rounded.PushPin,
                                         contentDescription = "Pinned",
-                                        tint = ChalkColors.Accent,
-                                        modifier = Modifier.size(12.dp)
+                                        tint = GlassColors.TextPrimary.copy(alpha = 0.9f),
+                                        modifier = Modifier.size(11.dp)
                                     )
                                 }
                             }
                         }
-                        Spacer(modifier = Modifier.height(6.dp))
+                        Spacer(modifier = Modifier.height(7.dp))
                         Text(
                             text = app.label,
-                            color = ChalkColors.Chalk,
-                            fontFamily = ChalkFonts.Body,
+                            color = GlassColors.TextPrimary.copy(alpha = 0.88f),
+                            fontFamily = FontFamily.SansSerif,
                             fontSize = 13.sp,
+                            fontWeight = FontWeight.Medium,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )

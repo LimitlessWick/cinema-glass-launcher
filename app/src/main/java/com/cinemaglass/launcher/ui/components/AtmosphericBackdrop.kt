@@ -1,35 +1,43 @@
 package com.cinemaglass.launcher.ui.components
 
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import com.cinemaglass.launcher.R
+import com.cinemaglass.launcher.ui.theme.GlassColors
 
 /**
- * Single GPU-cached Midnight Chalkboard background (1 draw call, zero overdraw, zero bitmaps).
+ * Single pre-vignetted 1280x720 twilight Aerial backdrop (1 GPU blit on Home, zero gradient overdraw).
+ * Adds a calm dark scrim when browsing Apps / Live / Inputs / Library.
  */
 @Composable
-fun AtmosphericBackdrop(modifier: Modifier = Modifier) {
-    Spacer(
+fun AtmosphericBackdrop(
+    dimMore: Boolean,
+    modifier: Modifier = Modifier
+) {
+    Box(
         modifier = modifier
             .fillMaxSize()
-            .drawWithCache {
-                val brush = Brush.radialGradient(
-                    colors = listOf(
-                        Color(0xFF13264E),
-                        Color(0xFF0B1630),
-                        Color(0xFF060D1E)
-                    ),
-                    center = Offset(size.width * 0.68f, size.height * 0.28f),
-                    radius = size.maxDimension * 0.78f
-                )
-                onDrawBehind {
-                    drawRect(brush)
-                }
-            }
-    )
+            .background(GlassColors.CanvasDark)
+    ) {
+        Image(
+            painter = painterResource(id = R.drawable.bg_aerial_twilight),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize()
+        )
+        if (dimMore) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(GlassColors.OffHomeScrim)
+            )
+        }
+    }
 }

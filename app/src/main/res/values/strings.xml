@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">ChalkTV</string>
-    <string name="accessibility_service_label">ChalkTV Home Override</string>
-    <string name="accessibility_service_desc">Redirects the TV remote Home button to ChalkTV so you can replace the default Google TV home screen without a PC or ADB. You can pause it or open Stock Google TV anytime in ChalkTV Settings.</string>
-    <string name="dream_service_label">ChalkTV Ambient</string>
+    <string name="app_name">Cinema Glass</string>
+    <string name="accessibility_service_label">Cinema Glass Home Override</string>
+    <string name="accessibility_service_desc">Redirects the TV remote Home button to Cinema Glass so you can replace the default Google TV home screen without a PC or ADB. You can pause it or open Stock Google TV anytime in Cinema Glass Control Center.</string>
+    <string name="dream_service_label">Cinema Glass Ambient</string>
 </resources>

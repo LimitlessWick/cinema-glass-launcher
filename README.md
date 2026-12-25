@@ -1,10 +1,10 @@
-# ChalkTV (v2.1.0 — Fast-First Edition)
+# Cinema Glass v3.0.0 — Apple Liquid Glass for Google TV
 
-Ultra-fast, minimal Android TV / Google TV launcher built in Kotlin + Jetpack Compose for the **Hisense 75" QD6 Series QLED (`75QD6`)**. Shrunk from **13 MB → 1.9 MB** with R8 optimization and rebuilt for instant 60fps D-pad navigation.
+Ultra-fast **tvOS Liquid Glass** reimagining of Google TV built in Kotlin + Jetpack Compose for the **Hisense 75" QD6 Series QLED (`75QD6`)**. Just **1.6 MB** (`1,650,707` bytes) with R8 optimization and zero real-time blur lag.
 
 ## Direct APK Download (TV Downloader App)
 
-If you already have **v1.1.0** or **v2.0.0**, open **Quick Settings → App Updates → Check for Updates → Download & Install** to upgrade in place over OTA while keeping all pinned apps, hidden apps, and your Accessibility Home override.
+If you already have **v1.1.0**, **v2.0.0**, or **v2.1.0**, open **Quick Settings / Control Center → Software Update → Check for Updates → Download & Install** to upgrade cleanly in place while keeping your pinned apps, hidden apps, dock style, and Accessibility Home Override.
 
 For fresh installs or upgrading from `v1.0.0`, enter this all-lowercase URL in **Downloader**:
 
@@ -17,17 +17,16 @@ https://limitlesswick.github.io/cinema-glass-launcher/cg.apk
 - **Backup raw link:** https://github.com/limitlesswick/cinema-glass-launcher/raw/apk/cg.apk
 - **All releases:** [GitHub Releases](https://github.com/LimitlessWick/cinema-glass-launcher/releases)
 
-## Highlights (`v2.1.0` — Fast-First Cleanup)
+## Highlights (`v3.0.0` — Liquid Glass Edition)
 
-- **Blazing-Fast Navigation:**
-  - Removed all dynamic `shadow()` passes, dashed `PathEffect` borders, click ripple coroutines, multi-layer JPEG backdrops, Palette scanning, Ambient overlay timers, and the 130ms launch delay.
-  - Enabled **R8 minification + resource shrinking** (`13 MB → 1.9 MB` release APK).
-  - Isolated `focusedApp` & `clockText` into dedicated `StateFlow`s so D-pad focus moves and clock ticks never recompose the root UI.
-  - Precomputed all derived app/input/Watch Next lists and pre-wrapped `ImageBitmap`s once on `Dispatchers.IO` (`192×192` icons / `400×225` banners with hardware `FilterQuality.Medium`).
-- **One Single Clean Base Theme:** Midnight Chalk (`#0B1630`) with authentic `Caveat Brush` titles, `Schoolbell` body labels, and chalk-yellow (`#FFCF70`) focus rings/underlines — single GPU-cached radial gradient draw call.
-- **Zero Clutter Under Selected App:** Shows only the app title, subtle angled underline, **Open**, and **Options** (removed eyebrow text, `4K`, `TV APP`, `PINNED` badges, redundant `All Apps` button, and floating dock label pill).
-- **5 Clean Tabs:** **Home**, **Apps** (`All` / `TV Apps` / `Sideloaded` filters), **Live TV**, **Inputs** (`TvInputManager` HDMI/AV/Tuner + QD6 shortcuts), and **Library** (Watch Next tucked cleanly off Home).
-- **Seamless In-Place Upgrades:** Same package ID (`com.cinemaglass.launcher`), same signing certificate, preserved pinned/hidden apps, Accessibility Home Override (with 15s Stock Google TV bypass), minimal drifting Midnight Chalk `DreamService`, Voice Search, and 1-click **OTA Auto-Updater**.
+- **Apple tvOS Liquid Glass Aesthetic:** Centered floating translucent top pill bar with bright frosted-white active capsule (`Home · Apps · Live · Inputs · Library`), hairline divider, Hey Google mic orb, Control Center toggle, and tabular clock.
+- **Zero-Clutter Home Screen:** Single pre-vignetted `43 KB` `1280×720` twilight Aerial backdrop (`1` GPU blit, zero gradient overdraw!), crisp white app title with frosted-white **`▶ Open`** pill and circular glass **`···`** Options button (**zero badges**, zero ads), and one floating Liquid Glass **App Dock**.
+- **Apple-Style Control Center Drawer:** Right-edge floating glass sheet with tactile 2-column squircles (`Wi-Fi` in Apple Blue when online, `Bluetooth`, quick `HDMI` inputs, `Picture`, `Hey Google`, `Dock Style`, `Clock`, `All Settings`), plus **Home Button Override**, **Software Update (OTA)**, and **Hidden Apps** restore.
+- **Open, Airy Secondary Tabs:** Spacious 5-column **Apps** grid with segmented glass filter pill (`All` / `TV` / `Sideloaded`), open **Live** & **Inputs** squircle layouts, and **Library** (Watch Next with thin white progress hairlines).
+- **Fast-First Engine (`1.6 MB` R8 APK):**
+  - Hardware-accelerated specular glass rim lighting & `85ms` GPU focus scale (zero dynamic `shadow()`, zero real-time blur lag, zero click ripple overhead).
+  - Isolated `focusedApp` & `clockText` `StateFlow`s, precomputed lists, and pre-wrapped `192×192` / `400×225` `ImageBitmap`s with `FilterQuality.Medium`.
+  - **100% In-Place Upgrade Compatibility:** Package ID `com.cinemaglass.launcher`, matching release signing certificate, preserved preferences, Accessibility Home Override (15s Stock Google TV bypass), clean `sans-serif-light` `DreamService`, Voice Search, and 1-click **OTA Auto-Updater**.
 
 ## Building from Source
 

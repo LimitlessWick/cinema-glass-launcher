@@ -3,7 +3,7 @@
     android:id="@+id/dream_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#FF0B1630">
+    android:background="#FF070A12">
 
     <LinearLayout
         android:id="@+id/dream_clock_container"
@@ -18,32 +18,25 @@
             android:id="@+id/dream_time"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:fontFamily="@font/cabin_sketch_bold"
+            android:fontFamily="sans-serif-light"
             android:format12Hour="h:mm"
             android:format24Hour="HH:mm"
             android:includeFontPadding="false"
-            android:letterSpacing="-0.02"
-            android:textColor="#F0E6ECFB"
-            android:textSize="96sp" />
-
-        <View
-            android:layout_width="110dp"
-            android:layout_height="4dp"
-            android:layout_marginTop="4dp"
-            android:background="#FFFFCF70"
-            android:rotation="-0.8" />
+            android:letterSpacing="-0.03"
+            android:textColor="#F0F5F5F7"
+            android:textSize="92sp" />
 
         <TextClock
             android:id="@+id/dream_date"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:fontFamily="@font/schoolbell"
+            android:layout_marginTop="6dp"
+            android:fontFamily="sans-serif-medium"
             android:format12Hour="EEEE, MMMM d"
             android:format24Hour="EEEE, MMMM d"
-            android:letterSpacing="0.14"
+            android:letterSpacing="0.16"
             android:textAllCaps="true"
-            android:textColor="#C8E6ECFB"
-            android:textSize="16sp" />
+            android:textColor="#A6F5F5F7"
+            android:textSize="14sp" />
     </LinearLayout>
 </FrameLayout>

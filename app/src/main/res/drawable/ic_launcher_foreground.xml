@@ -4,18 +4,14 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Chalkboard screen frame (no mascot) -->
+    <!-- Translucent Liquid Glass frame -->
     <path
-        android:fillColor="#1CE6ECFB"
-        android:pathData="M34,33h40c4.4,0 8,3.6 8,8v24c0,4.4 -3.6,8 -8,8H34c-4.4,0 -8,-3.6 -8,-8V41c0,-4.4 3.6,-8 8,-8z"
-        android:strokeWidth="2.4"
-        android:strokeColor="#F0E6ECFB" />
-    <!-- Crisp chalk play prism -->
+        android:fillColor="#24FFFFFF"
+        android:pathData="M34,34h40c4.4,0 8,3.6 8,8v24c0,4.4 -3.6,8 -8,8H34c-4.4,0 -8,-3.6 -8,-8V42c0,-4.4 3.6,-8 8,-8z"
+        android:strokeWidth="2"
+        android:strokeColor="#E0FFFFFF" />
+    <!-- Crisp white play prism -->
     <path
-        android:fillColor="#F0E6ECFB"
-        android:pathData="M48,44l17,9l-17,9z" />
-    <!-- Angled chalk-yellow underline -->
-    <path
-        android:fillColor="#FFFFCF70"
-        android:pathData="M40,81L68,79.5L68,82.5L40,84Z" />
+        android:fillColor="#F5F5F7"
+        android:pathData="M48,45l17,9l-17,9z" />
 </vector>

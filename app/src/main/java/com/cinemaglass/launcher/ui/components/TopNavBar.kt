@@ -1,99 +1,72 @@
 package com.cinemaglass.launcher.ui.components
 
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.SettingsEthernet
-import androidx.compose.material.icons.rounded.Wifi
-import androidx.compose.material.icons.rounded.WifiOff
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.cinemaglass.launcher.model.LauncherTab
-import com.cinemaglass.launcher.model.NetworkStatus
-import com.cinemaglass.launcher.ui.theme.ChalkColors
-import com.cinemaglass.launcher.ui.theme.ChalkFonts
-import com.cinemaglass.launcher.ui.theme.ChalkUnderline
-import com.cinemaglass.launcher.ui.theme.tvFastFocusable
+import com.cinemaglass.launcher.ui.theme.GlassColors
+import com.cinemaglass.launcher.ui.theme.liquidGlassSurface
+import com.cinemaglass.launcher.ui.theme.tvGlassFocusable
 import kotlinx.coroutines.flow.StateFlow
 
 @Composable
 fun TopNavBar(
     activeTab: LauncherTab,
-    networkStatus: NetworkStatus,
     clockFlow: StateFlow<String>,
     updateAvailable: Boolean,
     onSelectTab: (LauncherTab) -> Unit,
     onOpenSearch: () -> Unit,
-    onOpenWifi: () -> Unit,
+    onVoiceSearch: () -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val barShape = RoundedCornerShape(999.dp)
-
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(52.dp)
-            .clip(barShape)
-            .background(ChalkColors.Panel, barShape)
-            .border(1.dp, ChalkColors.Border, barShape)
-            .padding(horizontal = 22.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        // Left: Clean ChalkTV wordmark
-        Column(
-            modifier = Modifier.width(136.dp),
-            horizontalAlignment = Alignment.Start
-        ) {
-            Text(
-                text = "ChalkTV",
-                color = ChalkColors.Chalk,
-                fontFamily = ChalkFonts.Title,
-                fontSize = 22.sp,
-                lineHeight = 22.sp
-            )
-            ChalkUnderline(width = 46.dp, height = 2.5.dp)
-        }
-
-        // Center: Search icon + 5 lightweight tabs
         Row(
+            modifier = Modifier
+                .height(46.dp)
+                .liquidGlassSurface(CircleShape, GlassColors.PillBg)
+                .padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
+            // Search circle
             Box(
                 modifier = Modifier
-                    .size(34.dp)
-                    .tvFastFocusable(
+                    .size(32.dp)
+                    .tvGlassFocusable(
                         isCircle = true,
                         focusedScale = 1.08f,
-                        focusedBg = Color(0x22E6ECFB),
-                        unfocusedBorder = Color.Transparent,
+                        focusedBg = Color(0x30FFFFFF),
+                        showUnfocusedBorder = false,
+                        showFocusSheen = false,
                         onClick = onOpenSearch
                     ),
                 contentAlignment = Alignment.Center
@@ -101,120 +74,116 @@ fun TopNavBar(
                 Icon(
                     imageVector = Icons.Rounded.Search,
                     contentDescription = "Search",
-                    tint = ChalkColors.Chalk,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
-
-            LauncherTab.entries.forEach { tab ->
-                val isSelected = tab == activeTab
-                val underlineW by animateDpAsState(
-                    targetValue = if (isSelected) 26.dp else 0.dp,
-                    animationSpec = tween(durationMillis = 100, easing = FastOutSlowInEasing),
-                    label = "tabUnderline"
-                )
-                Box(
-                    modifier = Modifier
-                        .tvFastFocusable(
-                            cornerRadius = 999.dp,
-                            focusedScale = 1.04f,
-                            focusedBg = Color(0x1FE6ECFB),
-                            unfocusedBorder = Color.Transparent,
-                            onClick = { onSelectTab(tab) }
-                        )
-                        .padding(horizontal = 13.dp, vertical = 6.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            text = tab.label,
-                            color = if (isSelected) ChalkColors.Chalk else ChalkColors.ChalkMuted,
-                            fontFamily = ChalkFonts.Body,
-                            fontSize = 15.sp
-                        )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        if (underlineW > 0.dp) {
-                            ChalkUnderline(width = underlineW, height = 2.5.dp)
-                        } else {
-                            Spacer(modifier = Modifier.height(2.5.dp))
-                        }
-                    }
-                }
-            }
-        }
-
-        // Right: Optional Update pill, Network, Settings, isolated Clock
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            modifier = Modifier.width(if (updateAvailable) 252.dp else 184.dp)
-        ) {
-            Spacer(modifier = Modifier.weight(1f))
-            if (updateAvailable) {
-                Box(
-                    modifier = Modifier
-                        .tvFastFocusable(
-                            cornerRadius = 999.dp,
-                            focusedScale = 1.06f,
-                            focusedBg = ChalkColors.Chalk,
-                            unfocusedBg = ChalkColors.Accent,
-                            unfocusedBorder = Color.Transparent,
-                            focusedBorder = ChalkColors.Chalk,
-                            onClick = onOpenSettings
-                        )
-                        .padding(horizontal = 10.dp, vertical = 4.dp)
-                ) {
-                    Text(
-                        text = "Update",
-                        color = ChalkColors.Bg,
-                        fontFamily = ChalkFonts.Body,
-                        fontSize = 12.sp
-                    )
-                }
-            }
-
-            val netIcon = when (networkStatus) {
-                NetworkStatus.WIFI -> Icons.Rounded.Wifi
-                NetworkStatus.ETHERNET -> Icons.Rounded.SettingsEthernet
-                NetworkStatus.OFFLINE -> Icons.Rounded.WifiOff
-            }
-            Box(
-                modifier = Modifier
-                    .size(32.dp)
-                    .tvFastFocusable(
-                        isCircle = true,
-                        focusedScale = 1.08f,
-                        focusedBg = Color(0x22E6ECFB),
-                        unfocusedBorder = Color.Transparent,
-                        onClick = onOpenWifi
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = netIcon,
-                    contentDescription = "Network",
-                    tint = if (networkStatus == NetworkStatus.OFFLINE) ChalkColors.Danger else ChalkColors.Chalk,
+                    tint = GlassColors.TextPrimary.copy(alpha = 0.90f),
                     modifier = Modifier.size(17.dp)
                 )
             }
 
+            // 5 Apple tvOS Liquid Glass tabs
+            LauncherTab.entries.forEach { tab ->
+                val isSelected = tab == activeTab
+                Box(
+                    modifier = Modifier
+                        .height(34.dp)
+                        .tvGlassFocusable(
+                            cornerRadius = 999.dp,
+                            focusedScale = 1.04f,
+                            focusedBg = if (isSelected) GlassColors.ActivePill else Color(0x28FFFFFF),
+                            unfocusedBg = if (isSelected) GlassColors.ActivePill else Color.Transparent,
+                            showUnfocusedBorder = false,
+                            showFocusSheen = false,
+                            onClick = { onSelectTab(tab) }
+                        )
+                        .padding(horizontal = 16.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = tab.label,
+                        color = if (isSelected) GlassColors.TextOnLight else GlassColors.TextSecondary,
+                        fontFamily = FontFamily.SansSerif,
+                        fontSize = 13.sp,
+                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium
+                    )
+                }
+            }
+
+            // Hairline divider
+            Box(
+                modifier = Modifier
+                    .padding(horizontal = 4.dp)
+                    .width(1.dp)
+                    .height(18.dp)
+                    .background(Color(0x2EFFFFFF))
+            )
+
+            // Optional Apple Blue Update pill
+            if (updateAvailable) {
+                Box(
+                    modifier = Modifier
+                        .height(28.dp)
+                        .tvGlassFocusable(
+                            cornerRadius = 999.dp,
+                            focusedScale = 1.06f,
+                            focusedBg = Color(0xFF3A9BFF),
+                            unfocusedBg = GlassColors.AppleBlue,
+                            showUnfocusedBorder = false,
+                            showFocusSheen = false,
+                            onClick = onOpenSettings
+                        )
+                        .padding(horizontal = 11.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "Update",
+                        color = Color.White,
+                        fontFamily = FontFamily.SansSerif,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+
+            // Hey Google mic orb
             Box(
                 modifier = Modifier
                     .size(32.dp)
-                    .tvFastFocusable(
+                    .tvGlassFocusable(
                         isCircle = true,
                         focusedScale = 1.08f,
-                        focusedBg = Color(0x22E6ECFB),
-                        unfocusedBorder = Color.Transparent,
+                        focusedBg = Color(0x30FFFFFF),
+                        showUnfocusedBorder = false,
+                        showFocusSheen = false,
+                        onClick = onVoiceSearch
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Mic,
+                    contentDescription = "Hey Google",
+                    tint = GlassColors.TextPrimary.copy(alpha = 0.90f),
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+
+            // Control Center button
+            Box(
+                modifier = Modifier
+                    .size(32.dp)
+                    .tvGlassFocusable(
+                        isCircle = true,
+                        focusedScale = 1.08f,
+                        focusedBg = Color(0x30FFFFFF),
+                        showUnfocusedBorder = false,
+                        showFocusSheen = false,
                         onClick = onOpenSettings
                     ),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.Settings,
-                    contentDescription = "Quick Settings",
-                    tint = ChalkColors.Chalk,
-                    modifier = Modifier.size(17.dp)
+                    imageVector = Icons.Rounded.Tune,
+                    contentDescription = "Control Center",
+                    tint = GlassColors.TextPrimary.copy(alpha = 0.90f),
+                    modifier = Modifier.size(16.dp)
                 )
             }
 
@@ -228,9 +197,13 @@ private fun ClockDisplay(clockFlow: StateFlow<String>) {
     val clockText by clockFlow.collectAsStateWithLifecycle()
     Text(
         text = clockText,
-        color = ChalkColors.Chalk,
-        fontFamily = ChalkFonts.Body,
-        fontSize = 14.sp,
-        modifier = Modifier.padding(start = 4.dp)
+        color = GlassColors.TextPrimary.copy(alpha = 0.92f),
+        style = TextStyle(
+            fontFamily = FontFamily.SansSerif,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Medium,
+            fontFeatureSettings = "tnum"
+        ),
+        modifier = Modifier.padding(start = 4.dp, end = 8.dp)
     )
 }

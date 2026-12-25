@@ -94,7 +94,7 @@ data class TvInputItem(
 enum class LauncherTab(val label: String) {
     HOME("Home"),
     APPS("Apps"),
-    LIVE("Live TV"),
+    LIVE("Live"),
     INPUTS("Inputs"),
     LIBRARY("Library")
 }

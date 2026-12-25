@@ -24,7 +24,7 @@ class UpdateRepository(private val context: Context) {
 
     fun currentVersionName(): String = runCatching {
         context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
-    }.getOrDefault("2.1.0")
+    }.getOrDefault("3.0.0")
 
     fun canInstallPackages(): Boolean = runCatching {
         context.packageManager.canRequestPackageInstalls()
@@ -120,7 +120,7 @@ class UpdateRepository(private val context: Context) {
                 val archive = context.packageManager.getPackageArchiveInfo(outFile.absolutePath, 0)
                 if (archive == null || archive.packageName != context.packageName) {
                     outFile.delete()
-                    error("Downloaded file is not a valid ChalkTV APK")
+                    error("Downloaded file is not a valid Cinema Glass APK")
                 }
                 onProgress(1f)
                 outFile

@@ -2,7 +2,6 @@ package com.cinemaglass.launcher.ui.components
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -38,15 +37,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.cinemaglass.launcher.model.TvApp
 import com.cinemaglass.launcher.model.WatchNextItem
-import com.cinemaglass.launcher.ui.theme.ChalkColors
-import com.cinemaglass.launcher.ui.theme.ChalkFonts
-import com.cinemaglass.launcher.ui.theme.ChalkUnderline
-import com.cinemaglass.launcher.ui.theme.tvFastFocusable
+import com.cinemaglass.launcher.ui.theme.GlassColors
+import com.cinemaglass.launcher.ui.theme.liquidGlassSurface
+import com.cinemaglass.launcher.ui.theme.tvGlassFocusable
 
 @Composable
 fun AppOptionsCard(
@@ -64,14 +64,11 @@ fun AppOptionsCard(
 ) {
     val firstFocus = remember { FocusRequester() }
     LaunchedEffect(app.packageName) { runCatching { firstFocus.requestFocus() } }
-    val shape = RoundedCornerShape(22.dp)
 
     Column(
         modifier = modifier
             .width(340.dp)
-            .clip(shape)
-            .background(ChalkColors.PanelSolid, shape)
-            .border(1.dp, ChalkColors.Border, shape)
+            .liquidGlassSurface(RoundedCornerShape(26.dp), GlassColors.SheetBg)
             .clickable(enabled = false, onClick = {})
             .padding(22.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -88,16 +85,19 @@ fun AppOptionsCard(
                     contentDescription = null,
                     contentScale = ContentScale.Fit,
                     filterQuality = FilterQuality.Medium,
-                    modifier = Modifier.size(44.dp).clip(RoundedCornerShape(10.dp))
+                    modifier = Modifier.size(44.dp).clip(RoundedCornerShape(11.dp))
                 )
             }
-            Column {
-                Text(app.label, color = ChalkColors.Chalk, fontFamily = ChalkFonts.Title, fontSize = 24.sp, lineHeight = 26.sp)
-                ChalkUnderline(width = 40.dp, height = 2.dp)
-            }
+            Text(
+                text = app.label,
+                color = GlassColors.TextPrimary,
+                fontFamily = FontFamily.SansSerif,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.SemiBold
+            )
         }
 
-        OptionRow("Open App", Icons.Rounded.PlayArrow, onOpen, Modifier.focusRequester(firstFocus))
+        OptionRow("Open", Icons.Rounded.PlayArrow, onOpen, Modifier.focusRequester(firstFocus))
         OptionRow(if (isPinned) "Unpin from Dock" else "Pin to Dock", Icons.Rounded.PushPin, onTogglePin)
         if (isPinned && (canMoveLeft || canMoveRight)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
@@ -124,19 +124,20 @@ private fun OptionRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .tvFastFocusable(
-                cornerRadius = 12.dp,
+            .tvGlassFocusable(
+                cornerRadius = 14.dp,
                 focusedScale = 1.03f,
-                focusedBg = Color(0x28E6ECFB),
-                unfocusedBg = ChalkColors.TileBg,
+                focusedBg = GlassColors.TileFocusedBg,
+                unfocusedBg = Color(0x16FFFFFF),
+                showFocusSheen = false,
                 onClick = onClick
             )
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Icon(icon, contentDescription = null, tint = ChalkColors.Chalk, modifier = Modifier.size(16.dp))
-        Text(label, color = ChalkColors.Chalk, fontFamily = ChalkFonts.Body, fontSize = 14.sp)
+        Icon(icon, contentDescription = null, tint = GlassColors.TextPrimary, modifier = Modifier.size(16.dp))
+        Text(label, color = GlassColors.TextPrimary, fontFamily = FontFamily.SansSerif, fontSize = 13.sp, fontWeight = FontWeight.Medium)
     }
 }
 
@@ -149,14 +150,11 @@ fun WatchNextDetailsCard(
 ) {
     val resumeFocus = remember { FocusRequester() }
     LaunchedEffect(item.id) { runCatching { resumeFocus.requestFocus() } }
-    val shape = RoundedCornerShape(22.dp)
 
     Column(
         modifier = modifier
             .width(500.dp)
-            .clip(shape)
-            .background(ChalkColors.PanelSolid, shape)
-            .border(1.dp, ChalkColors.Border, shape)
+            .liquidGlassSurface(RoundedCornerShape(26.dp), GlassColors.SheetBg)
             .clickable(enabled = false, onClick = {})
     ) {
         if (!item.posterUri.isNullOrBlank()) {
@@ -173,7 +171,7 @@ fun WatchNextDetailsCard(
                         .background(
                             Brush.verticalGradient(
                                 0.35f to Color.Transparent,
-                                1.0f to ChalkColors.PanelSolid
+                                1.0f to GlassColors.SheetBg
                             )
                         )
                 )
@@ -182,53 +180,56 @@ fun WatchNextDetailsCard(
         Column(modifier = Modifier.padding(horizontal = 24.dp, vertical = 20.dp)) {
             Text(
                 text = item.title,
-                color = ChalkColors.Chalk,
-                fontFamily = ChalkFonts.Title,
-                fontSize = 30.sp,
-                lineHeight = 32.sp
+                color = GlassColors.TextPrimary,
+                fontFamily = FontFamily.SansSerif,
+                fontSize = 26.sp,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = (-0.5).sp
             )
-            Spacer(modifier = Modifier.height(4.dp))
-            ChalkUnderline(width = 56.dp, height = 2.5.dp)
             val info = listOfNotNull(
                 item.providerLabel.takeIf { it.isNotBlank() },
                 item.subtitle.takeIf { it.isNotBlank() },
                 item.remainingLabel.takeIf { it.isNotBlank() }
             ).joinToString(" · ")
             if (info.isNotBlank()) {
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(info, color = ChalkColors.ChalkMuted, fontFamily = ChalkFonts.Body, fontSize = 13.sp)
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(info, color = GlassColors.TextSecondary, fontFamily = FontFamily.SansSerif, fontSize = 13.sp)
             }
             Spacer(modifier = Modifier.height(18.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(
                     modifier = Modifier
                         .focusRequester(resumeFocus)
-                        .tvFastFocusable(
+                        .height(40.dp)
+                        .tvGlassFocusable(
                             cornerRadius = 999.dp,
                             focusedBg = Color.White,
-                            unfocusedBg = ChalkColors.Chalk,
-                            unfocusedBorder = Color.Transparent,
-                            focusedBorder = ChalkColors.Accent,
+                            unfocusedBg = GlassColors.ActivePill,
+                            showUnfocusedBorder = false,
+                            showFocusSheen = false,
                             onClick = onResume
                         )
-                        .padding(horizontal = 22.dp, vertical = 10.dp),
+                        .padding(horizontal = 22.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = ChalkColors.Bg, modifier = Modifier.size(18.dp))
-                    Text("Resume", color = ChalkColors.Bg, fontFamily = ChalkFonts.Body, fontSize = 14.sp)
+                    Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = GlassColors.TextOnLight, modifier = Modifier.size(18.dp))
+                    Text("Resume", color = GlassColors.TextOnLight, fontFamily = FontFamily.SansSerif, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                 }
                 Box(
                     modifier = Modifier
-                        .tvFastFocusable(
+                        .height(40.dp)
+                        .tvGlassFocusable(
                             cornerRadius = 999.dp,
-                            focusedBg = Color(0x28E6ECFB),
-                            unfocusedBg = ChalkColors.TileBg,
+                            focusedBg = GlassColors.TileFocusedBg,
+                            unfocusedBg = Color(0x1EFFFFFF),
+                            showFocusSheen = false,
                             onClick = onClose
                         )
-                        .padding(horizontal = 20.dp, vertical = 10.dp)
+                        .padding(horizontal = 20.dp),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Text("Close", color = ChalkColors.Chalk, fontFamily = ChalkFonts.Body, fontSize = 14.sp)
+                    Text("Close", color = GlassColors.TextPrimary, fontFamily = FontFamily.SansSerif, fontSize = 13.sp, fontWeight = FontWeight.Medium)
                 }
             }
         }

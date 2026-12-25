@@ -29,6 +29,8 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -46,9 +48,8 @@ import com.cinemaglass.launcher.ui.components.QuickSettingsDrawerPanel
 import com.cinemaglass.launcher.ui.components.SearchOverlayCard
 import com.cinemaglass.launcher.ui.components.TopNavBar
 import com.cinemaglass.launcher.ui.components.WatchNextDetailsCard
-import com.cinemaglass.launcher.ui.theme.ChalkColors
-import com.cinemaglass.launcher.ui.theme.ChalkFonts
-import com.cinemaglass.launcher.ui.theme.ChalkTvTheme
+import com.cinemaglass.launcher.ui.theme.CinemaGlassTheme
+import com.cinemaglass.launcher.ui.theme.GlassColors
 
 @Composable
 fun CinemaGlassApp(viewModel: LauncherViewModel) {
@@ -73,7 +74,7 @@ fun CinemaGlassApp(viewModel: LauncherViewModel) {
         }
     }
 
-    ChalkTvTheme {
+    CinemaGlassTheme {
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -100,8 +101,8 @@ fun CinemaGlassApp(viewModel: LauncherViewModel) {
                     }
                 }
         ) {
-            // Single cached GPU gradient draw call (zero recompositions)
-            AtmosphericBackdrop()
+            // Single pre-vignetted 1280x720 twilight Aerial backdrop
+            AtmosphericBackdrop(dimMore = state.activeTab != LauncherTab.HOME)
 
             Column(
                 modifier = Modifier
@@ -110,12 +111,11 @@ fun CinemaGlassApp(viewModel: LauncherViewModel) {
             ) {
                 TopNavBar(
                     activeTab = state.activeTab,
-                    networkStatus = state.networkStatus,
                     clockFlow = viewModel.clockText,
                     updateAvailable = state.updateState is UpdateState.Available,
                     onSelectTab = viewModel::selectTab,
                     onOpenSearch = { viewModel.toggleSearch(true) },
-                    onOpenWifi = viewModel::openWifiSettings,
+                    onVoiceSearch = viewModel::launchVoiceSearch,
                     onOpenSettings = { viewModel.toggleSettings(true) }
                 )
 
@@ -160,7 +160,7 @@ fun CinemaGlassApp(viewModel: LauncherViewModel) {
 
                         LauncherTab.APPS -> {
                             Column(modifier = Modifier.fillMaxSize()) {
-                                Spacer(modifier = Modifier.height(16.dp))
+                                Spacer(modifier = Modifier.height(18.dp))
                                 Box(modifier = Modifier.weight(1f)) {
                                     AppsDrawerView(
                                         apps = state.filteredDrawerApps,
@@ -176,7 +176,7 @@ fun CinemaGlassApp(viewModel: LauncherViewModel) {
 
                         LauncherTab.LIVE -> {
                             Column(modifier = Modifier.fillMaxSize()) {
-                                Spacer(modifier = Modifier.height(16.dp))
+                                Spacer(modifier = Modifier.height(18.dp))
                                 Box(modifier = Modifier.weight(1f)) {
                                     LiveTvView(
                                         tunerInputs = state.tunerInputs,
@@ -193,7 +193,7 @@ fun CinemaGlassApp(viewModel: LauncherViewModel) {
 
                         LauncherTab.INPUTS -> {
                             Column(modifier = Modifier.fillMaxSize()) {
-                                Spacer(modifier = Modifier.height(16.dp))
+                                Spacer(modifier = Modifier.height(18.dp))
                                 Box(modifier = Modifier.weight(1f)) {
                                     InputsView(
                                         inputs = state.hdmiInputs,
@@ -209,7 +209,7 @@ fun CinemaGlassApp(viewModel: LauncherViewModel) {
 
                         LauncherTab.LIBRARY -> {
                             Column(modifier = Modifier.fillMaxSize()) {
-                                Spacer(modifier = Modifier.height(16.dp))
+                                Spacer(modifier = Modifier.height(18.dp))
                                 Box(modifier = Modifier.weight(1f)) {
                                     LibraryView(
                                         watchNextState = state.watchNextState,
@@ -224,7 +224,7 @@ fun CinemaGlassApp(viewModel: LauncherViewModel) {
                 }
             }
 
-            // Search Overlay
+            // Spotlight Search Overlay
             AnimatedVisibility(
                 visible = state.searchOpen,
                 enter = fadeIn(tween(110)),
@@ -233,9 +233,9 @@ fun CinemaGlassApp(viewModel: LauncherViewModel) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(ChalkColors.Scrim)
+                        .background(GlassColors.Scrim)
                         .clickable(onClick = { viewModel.toggleSearch(false) })
-                        .padding(top = 56.dp),
+                        .padding(top = 60.dp),
                     contentAlignment = Alignment.TopCenter
                 ) {
                     SearchOverlayCard(
@@ -251,7 +251,7 @@ fun CinemaGlassApp(viewModel: LauncherViewModel) {
                 }
             }
 
-            // Quick Settings Drawer
+            // Apple tvOS Control Center Drawer
             AnimatedVisibility(
                 visible = state.settingsOpen,
                 enter = fadeIn(tween(110)),
@@ -260,12 +260,14 @@ fun CinemaGlassApp(viewModel: LauncherViewModel) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(ChalkColors.Scrim)
+                        .background(GlassColors.Scrim)
                         .clickable(onClick = { viewModel.toggleSettings(false) }),
                     contentAlignment = Alignment.CenterEnd
                 ) {
                     QuickSettingsDrawerPanel(
                         prefs = state.prefs,
+                        networkStatus = state.networkStatus,
+                        hdmiInputs = state.hdmiInputs,
                         accessibilityEnabled = state.accessibilityEnabled,
                         hiddenApps = state.hiddenApps,
                         currentVersionName = state.currentVersionName,
@@ -274,7 +276,9 @@ fun CinemaGlassApp(viewModel: LauncherViewModel) {
                         onWifi = viewModel::openWifiSettings,
                         onBluetooth = viewModel::openBluetoothSettings,
                         onDisplay = viewModel::openDisplaySettings,
+                        onVoiceSearch = viewModel::launchVoiceSearch,
                         onAllSettings = viewModel::openTvSettings,
+                        onLaunchInput = viewModel::launchInput,
                         onSelectDockStyle = viewModel::setDockStyle,
                         onToggle24h = viewModel::setUse24HourClock,
                         onToggleHomeOverride = viewModel::setHomeOverrideEnabled,
@@ -302,7 +306,7 @@ fun CinemaGlassApp(viewModel: LauncherViewModel) {
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .background(ChalkColors.Scrim)
+                            .background(GlassColors.Scrim)
                             .clickable(onClick = { viewModel.dismissOverlays() }),
                         contentAlignment = Alignment.Center
                     ) {
@@ -333,7 +337,7 @@ fun CinemaGlassApp(viewModel: LauncherViewModel) {
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .background(ChalkColors.Scrim)
+                            .background(GlassColors.Scrim)
                             .clickable(onClick = { viewModel.dismissOverlays() }),
                         contentAlignment = Alignment.Center
                     ) {
@@ -346,7 +350,7 @@ fun CinemaGlassApp(viewModel: LauncherViewModel) {
                 }
             }
 
-            // Transient toast
+            // Transient frosted-white toast pill
             AnimatedVisibility(
                 visible = state.toastMessage != null,
                 enter = fadeIn(tween(100)),
@@ -358,14 +362,15 @@ fun CinemaGlassApp(viewModel: LauncherViewModel) {
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(999.dp))
-                        .background(ChalkColors.Chalk)
-                        .padding(horizontal = 20.dp, vertical = 8.dp)
+                        .background(GlassColors.ActivePill)
+                        .padding(horizontal = 20.dp, vertical = 9.dp)
                 ) {
                     Text(
                         text = state.toastMessage.orEmpty(),
-                        color = ChalkColors.Bg,
-                        fontFamily = ChalkFonts.Body,
-                        fontSize = 13.sp
+                        color = GlassColors.TextOnLight,
+                        fontFamily = FontFamily.SansSerif,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold
                     )
                 }
             }

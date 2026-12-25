@@ -54,7 +54,7 @@ data class LauncherUiState(
     val appOptionsTarget: TvApp? = null,
     val detailsTarget: WatchNextItem? = null,
     val toastMessage: String? = null,
-    val currentVersionName: String = "2.1.0",
+    val currentVersionName: String = "3.0.0",
     val updateState: UpdateState = UpdateState.Idle
 ) {
     val activeDockStyle: DockStyle
@@ -229,7 +229,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                     if (manual) showToast("Update v${info.versionName} available")
                 } else {
                     _uiState.update { it.copy(updateState = UpdateState.UpToDate) }
-                    if (manual) showToast("ChalkTV is up to date")
+                    if (manual) showToast("Cinema Glass is up to date")
                 }
             }.onFailure { err ->
                 if (manual) {
@@ -256,7 +256,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 pendingUpdateFile = apkFile
                 if (!updateRepo.canInstallPackages()) {
                     _uiState.update { it.copy(updateState = UpdateState.NeedsPermission(info)) }
-                    showToast("Allow ChalkTV to install updates")
+                    showToast("Allow Cinema Glass to install updates")
                     updateRepo.openInstallPermissionSettings()
                 } else {
                     _uiState.update { it.copy(updateState = UpdateState.Available(info)) }

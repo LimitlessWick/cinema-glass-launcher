@@ -1,7 +1,5 @@
 package com.cinemaglass.launcher.ui.components
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,17 +28,16 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cinemaglass.launcher.model.TvInputItem
-import com.cinemaglass.launcher.ui.theme.ChalkColors
-import com.cinemaglass.launcher.ui.theme.ChalkFonts
-import com.cinemaglass.launcher.ui.theme.ChalkUnderline
-import com.cinemaglass.launcher.ui.theme.tvFastFocusable
+import com.cinemaglass.launcher.ui.theme.GlassColors
+import com.cinemaglass.launcher.ui.theme.liquidGlassSurface
+import com.cinemaglass.launcher.ui.theme.tvGlassFocusable
 
 @Composable
 fun InputsView(
@@ -52,35 +49,29 @@ fun InputsView(
     onOpenTvSettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val panelShape = RoundedCornerShape(22.dp)
     Column(
         modifier = modifier
             .fillMaxSize()
-            .clip(panelShape)
-            .background(ChalkColors.Panel, panelShape)
-            .border(1.dp, ChalkColors.Border, panelShape)
-            .padding(horizontal = 24.dp, vertical = 18.dp),
+            .padding(horizontal = 8.dp, vertical = 6.dp),
         verticalArrangement = Arrangement.SpaceBetween
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = "Inputs",
-                color = ChalkColors.Chalk,
-                fontFamily = ChalkFonts.Title,
-                fontSize = 30.sp,
-                lineHeight = 32.sp
+                color = GlassColors.TextPrimary,
+                fontFamily = FontFamily.SansSerif,
+                fontSize = 28.sp,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = (-0.5).sp
             )
-            ChalkUnderline(width = 52.dp, height = 2.5.dp)
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(18.dp))
 
             if (inputs.isEmpty()) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f)
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(ChalkColors.TileBg)
-                        .border(1.dp, ChalkColors.Border, RoundedCornerShape(16.dp))
+                        .liquidGlassSurface(RoundedCornerShape(24.dp), GlassColors.TileBg)
                         .padding(24.dp),
                     contentAlignment = Alignment.Center
                 ) {
@@ -88,24 +79,25 @@ fun InputsView(
                         Icon(
                             imageVector = Icons.Rounded.SettingsInputHdmi,
                             contentDescription = null,
-                            tint = ChalkColors.ChalkMuted,
+                            tint = GlassColors.TextSecondary,
                             modifier = Modifier.size(38.dp)
                         )
                         Spacer(modifier = Modifier.height(10.dp))
                         Text(
                             text = "No passthrough inputs reported",
-                            color = ChalkColors.Chalk,
-                            fontFamily = ChalkFonts.Title,
-                            fontSize = 22.sp
+                            color = GlassColors.TextPrimary,
+                            fontFamily = FontFamily.SansSerif,
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.SemiBold
                         )
                     }
                 }
             } else {
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(4),
-                    contentPadding = PaddingValues(top = 4.dp, bottom = 12.dp, start = 2.dp, end = 2.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    contentPadding = PaddingValues(top = 6.dp, bottom = 12.dp, start = 4.dp, end = 4.dp),
+                    verticalArrangement = Arrangement.spacedBy(18.dp),
+                    horizontalArrangement = Arrangement.spacedBy(18.dp),
                     modifier = Modifier.weight(1f)
                 ) {
                     items(inputs, key = { it.id }) { input ->
@@ -117,30 +109,30 @@ fun InputsView(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .tvFastFocusable(
-                                    cornerRadius = 14.dp,
-                                    focusedScale = 1.05f,
-                                    focusedBg = Color(0x28E6ECFB),
-                                    unfocusedBg = ChalkColors.TileBg,
-                                    focusedBorder = ChalkColors.Accent,
+                                .tvGlassFocusable(
+                                    cornerRadius = 22.dp,
+                                    focusedScale = 1.06f,
+                                    focusedBg = GlassColors.TileFocusedBg,
+                                    unfocusedBg = GlassColors.TileBg,
                                     onClick = { onLaunchInput(input) }
                                 )
-                                .padding(horizontal = 18.dp, vertical = 18.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                                .padding(horizontal = 20.dp, vertical = 22.dp),
+                            verticalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(icon, contentDescription = null, tint = ChalkColors.AccentBlue, modifier = Modifier.size(24.dp))
-                                Text(input.typeLabel, color = ChalkColors.ChalkMuted, fontFamily = ChalkFonts.Body, fontSize = 11.sp)
+                                Icon(icon, contentDescription = null, tint = GlassColors.AppleBlue, modifier = Modifier.size(26.dp))
+                                Text(input.typeLabel, color = GlassColors.TextSecondary, fontFamily = FontFamily.SansSerif, fontSize = 11.sp, fontWeight = FontWeight.Medium)
                             }
                             Text(
                                 text = input.label,
-                                color = ChalkColors.Chalk,
-                                fontFamily = ChalkFonts.Title,
-                                fontSize = 24.sp,
+                                color = GlassColors.TextPrimary,
+                                fontFamily = FontFamily.SansSerif,
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.SemiBold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -150,48 +142,59 @@ fun InputsView(
             }
         }
 
-        Spacer(modifier = Modifier.height(14.dp))
+        Spacer(modifier = Modifier.height(16.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            ShortcutCard("Picture", Icons.Rounded.DisplaySettings, onOpenDisplay, Modifier.weight(1f))
-            ShortcutCard("Bluetooth", Icons.Rounded.Bluetooth, onOpenBluetooth, Modifier.weight(1f))
-            ShortcutCard("Wi-Fi", Icons.Rounded.Wifi, onOpenWifi, Modifier.weight(1f))
-            ShortcutCard("TV Settings", Icons.Rounded.Settings, onOpenTvSettings, Modifier.weight(1f))
+            InputShortcutSquircle("Picture", "Display & Vision", Icons.Rounded.DisplaySettings, onOpenDisplay, Modifier.weight(1f))
+            InputShortcutSquircle("Bluetooth", "Audio & Remotes", Icons.Rounded.Bluetooth, onOpenBluetooth, Modifier.weight(1f))
+            InputShortcutSquircle("Wi-Fi", "Network", Icons.Rounded.Wifi, onOpenWifi, Modifier.weight(1f))
+            InputShortcutSquircle("All Settings", "Google TV", Icons.Rounded.Settings, onOpenTvSettings, Modifier.weight(1f))
         }
     }
 }
 
 @Composable
-private fun ShortcutCard(
+private fun InputShortcutSquircle(
     title: String,
+    subtitle: String,
     icon: ImageVector,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Row(
         modifier = modifier
-            .tvFastFocusable(
-                cornerRadius = 14.dp,
+            .tvGlassFocusable(
+                cornerRadius = 20.dp,
                 focusedScale = 1.04f,
-                focusedBg = Color(0x28E6ECFB),
-                unfocusedBg = ChalkColors.TileBg,
-                focusedBorder = ChalkColors.Accent,
+                focusedBg = GlassColors.TileFocusedBg,
+                unfocusedBg = GlassColors.TileBg,
                 onClick = onClick
             )
-            .padding(horizontal = 14.dp, vertical = 13.dp),
+            .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Icon(icon, contentDescription = null, tint = ChalkColors.Chalk, modifier = Modifier.size(20.dp))
-        Text(
-            text = title,
-            color = ChalkColors.Chalk,
-            fontFamily = ChalkFonts.Body,
-            fontSize = 14.sp,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
+        Icon(icon, contentDescription = null, tint = GlassColors.TextPrimary, modifier = Modifier.size(20.dp))
+        Column {
+            Text(
+                text = title,
+                color = GlassColors.TextPrimary,
+                fontFamily = FontFamily.SansSerif,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = subtitle,
+                color = GlassColors.TextSecondary,
+                fontFamily = FontFamily.SansSerif,
+                fontSize = 11.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
     }
 }

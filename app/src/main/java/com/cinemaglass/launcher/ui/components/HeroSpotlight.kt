@@ -13,8 +13,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,15 +22,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.cinemaglass.launcher.model.TvApp
-import com.cinemaglass.launcher.ui.theme.ChalkColors
-import com.cinemaglass.launcher.ui.theme.ChalkFonts
-import com.cinemaglass.launcher.ui.theme.ChalkUnderline
-import com.cinemaglass.launcher.ui.theme.tvFastFocusable
+import com.cinemaglass.launcher.ui.theme.GlassColors
+import com.cinemaglass.launcher.ui.theme.tvGlassFocusable
 import kotlinx.coroutines.flow.StateFlow
 
 @Composable
@@ -46,7 +46,9 @@ fun HeroSpotlight(
     val activeApp = focusedApp ?: fallbackApp
 
     Column(
-        modifier = modifier.fillMaxWidth(0.62f),
+        modifier = modifier
+            .fillMaxWidth(0.56f)
+            .padding(start = 6.dp),
         verticalArrangement = Arrangement.Center
     ) {
         if (activeApp != null) {
@@ -57,101 +59,103 @@ fun HeroSpotlight(
             ) { title ->
                 Text(
                     text = title,
-                    color = ChalkColors.Chalk,
-                    fontFamily = ChalkFonts.Title,
-                    fontSize = 54.sp,
-                    lineHeight = 56.sp,
+                    color = GlassColors.TextPrimary,
+                    fontFamily = FontFamily.SansSerif,
+                    fontSize = 56.sp,
+                    lineHeight = 60.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = (-1.0).sp,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            Spacer(modifier = Modifier.height(6.dp))
-            ChalkUnderline(width = 72.dp, height = 3.dp)
-            Spacer(modifier = Modifier.height(22.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Spacer(modifier = Modifier.height(16.dp))
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Row(
                     modifier = Modifier
-                        .tvFastFocusable(
+                        .height(42.dp)
+                        .tvGlassFocusable(
                             cornerRadius = 999.dp,
                             focusedScale = 1.06f,
                             focusedBg = Color.White,
-                            unfocusedBg = ChalkColors.Chalk,
-                            unfocusedBorder = Color.Transparent,
-                            focusedBorder = ChalkColors.Accent,
+                            unfocusedBg = GlassColors.ActivePill,
+                            showUnfocusedBorder = false,
+                            showFocusSheen = false,
                             onClick = { onLaunchApp(activeApp) }
                         )
-                        .padding(horizontal = 24.dp, vertical = 10.dp),
+                        .padding(horizontal = 24.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.PlayArrow,
                         contentDescription = null,
-                        tint = ChalkColors.Bg,
+                        tint = GlassColors.TextOnLight,
                         modifier = Modifier.size(19.dp)
                     )
                     Text(
                         text = "Open",
-                        color = ChalkColors.Bg,
-                        fontFamily = ChalkFonts.Body,
-                        fontSize = 15.sp
+                        color = GlassColors.TextOnLight,
+                        fontFamily = FontFamily.SansSerif,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold
                     )
                 }
 
-                Row(
+                Box(
                     modifier = Modifier
-                        .tvFastFocusable(
-                            cornerRadius = 999.dp,
-                            focusedScale = 1.06f,
-                            focusedBg = Color(0x28E6ECFB),
-                            unfocusedBg = ChalkColors.Panel,
+                        .size(42.dp)
+                        .tvGlassFocusable(
+                            isCircle = true,
+                            focusedScale = 1.08f,
+                            focusedBg = Color(0x40FFFFFF),
+                            unfocusedBg = GlassColors.PillBg,
                             onClick = { onOpenAppOptions(activeApp) }
-                        )
-                        .padding(horizontal = 20.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ),
+                    contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.Tune,
-                        contentDescription = null,
-                        tint = ChalkColors.Chalk,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Text(
-                        text = "Options",
-                        color = ChalkColors.Chalk,
-                        fontFamily = ChalkFonts.Body,
-                        fontSize = 15.sp
+                        imageVector = Icons.Rounded.MoreHoriz,
+                        contentDescription = "Options",
+                        tint = GlassColors.TextPrimary,
+                        modifier = Modifier.size(20.dp)
                     )
                 }
             }
         } else {
             Text(
-                text = "Welcome Home",
-                color = ChalkColors.Chalk,
-                fontFamily = ChalkFonts.Title,
-                fontSize = 54.sp,
-                lineHeight = 56.sp
+                text = "Welcome",
+                color = GlassColors.TextPrimary,
+                fontFamily = FontFamily.SansSerif,
+                fontSize = 56.sp,
+                lineHeight = 60.sp,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = (-1.0).sp
             )
-            Spacer(modifier = Modifier.height(6.dp))
-            ChalkUnderline(width = 72.dp, height = 3.dp)
-            Spacer(modifier = Modifier.height(22.dp))
+            Spacer(modifier = Modifier.height(16.dp))
             Box(
                 modifier = Modifier
-                    .tvFastFocusable(
+                    .height(42.dp)
+                    .tvGlassFocusable(
                         cornerRadius = 999.dp,
                         focusedBg = Color.White,
-                        unfocusedBg = ChalkColors.Chalk,
-                        unfocusedBorder = Color.Transparent,
+                        unfocusedBg = GlassColors.ActivePill,
+                        showUnfocusedBorder = false,
+                        showFocusSheen = false,
                         onClick = onOpenApps
                     )
-                    .padding(horizontal = 24.dp, vertical = 10.dp)
+                    .padding(horizontal = 24.dp),
+                contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = "Browse Apps",
-                    color = ChalkColors.Bg,
-                    fontFamily = ChalkFonts.Body,
-                    fontSize = 15.sp
+                    color = GlassColors.TextOnLight,
+                    fontFamily = FontFamily.SansSerif,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold
                 )
             }
         }
