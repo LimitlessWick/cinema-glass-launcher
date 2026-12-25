@@ -5,23 +5,6 @@
     android:layout_height="match_parent"
     android:background="#FF0B1630">
 
-    <ImageView
-        android:id="@+id/dream_backdrop"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:contentDescription="@null"
-        android:scaleType="centerCrop"
-        android:scaleX="1.08"
-        android:scaleY="1.08"
-        android:src="@drawable/bg_kyoto_lantern" />
-
-    <!-- Theme-tinted chalkboard scrim -->
-    <View
-        android:id="@+id/dream_scrim"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:background="#AA0B1630" />
-
     <LinearLayout
         android:id="@+id/dream_clock_container"
         android:layout_width="wrap_content"
@@ -40,15 +23,10 @@
             android:format24Hour="HH:mm"
             android:includeFontPadding="false"
             android:letterSpacing="-0.02"
-            android:shadowColor="#99000000"
-            android:shadowDx="0"
-            android:shadowDy="2"
-            android:shadowRadius="14"
             android:textColor="#F0E6ECFB"
             android:textSize="96sp" />
 
         <View
-            android:id="@+id/dream_underline"
             android:layout_width="110dp"
             android:layout_height="4dp"
             android:layout_marginTop="4dp"
@@ -67,16 +45,5 @@
             android:textAllCaps="true"
             android:textColor="#C8E6ECFB"
             android:textSize="16sp" />
-
-        <TextView
-            android:id="@+id/dream_label"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:fontFamily="@font/schoolbell"
-            android:letterSpacing="0.16"
-            android:text="CHALKTV  ·  AMBIENT"
-            android:textColor="#8CE6ECFB"
-            android:textSize="12sp" />
     </LinearLayout>
 </FrameLayout>

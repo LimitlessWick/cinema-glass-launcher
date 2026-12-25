@@ -1,17 +1,16 @@
 package com.cinemaglass.launcher.model
 
-import android.graphics.Bitmap
-import androidx.annotation.DrawableRes
-import com.cinemaglass.launcher.R
+import androidx.compose.runtime.Immutable
+import androidx.compose.ui.graphics.ImageBitmap
 
+@Immutable
 data class TvApp(
     val packageName: String,
     val label: String,
     val isLeanback: Boolean,
-    val squareIcon: Bitmap?,
+    val squareIcon: ImageBitmap?,
     val isFullBleedSquare: Boolean,
-    val tvBanner: Bitmap?,
-    val accentColor: Int
+    val tvBanner: ImageBitmap?
 )
 
 enum class DockStyle(val id: String, val label: String) {
@@ -24,6 +23,7 @@ enum class DockStyle(val id: String, val label: String) {
     }
 }
 
+@Immutable
 data class UpdateInfo(
     val versionCode: Int,
     val versionName: String,
@@ -41,6 +41,7 @@ sealed interface UpdateState {
     data class Error(val message: String) : UpdateState
 }
 
+@Immutable
 data class WatchNextItem(
     val id: Long,
     val title: String,
@@ -83,49 +84,12 @@ data class WatchNextItem(
     }
 }
 
+@Immutable
 data class TvInputItem(
     val id: String,
     val label: String,
     val typeLabel: String
 )
-
-data class BackdropTheme(
-    val id: String,
-    val name: String,
-    val subtitle: String,
-    @DrawableRes val drawableRes: Int
-) {
-    companion object {
-        val ALL = listOf(
-            BackdropTheme(
-                id = "kyoto",
-                name = "Kyoto Lantern",
-                subtitle = "Warm timber eaves & slate twilight",
-                drawableRes = R.drawable.bg_kyoto_lantern
-            ),
-            BackdropTheme(
-                id = "arrakis",
-                name = "Arrakis Dusk",
-                subtitle = "Quiet desert ridges & amber horizon",
-                drawableRes = R.drawable.bg_arrakis_dusk
-            ),
-            BackdropTheme(
-                id = "nordic",
-                name = "Nordic Fjord",
-                subtitle = "Misty slate peaks & calm water",
-                drawableRes = R.drawable.bg_nordic_fjord
-            ),
-            BackdropTheme(
-                id = "obsidian",
-                name = "Obsidian Studio",
-                subtitle = "Charcoal plaster & tungsten wash",
-                drawableRes = R.drawable.bg_obsidian_studio
-            )
-        )
-
-        fun byId(id: String): BackdropTheme = ALL.firstOrNull { it.id == id } ?: ALL.first()
-    }
-}
 
 enum class LauncherTab(val label: String) {
     HOME("Home"),
@@ -153,17 +117,12 @@ enum class AppsFilter(val label: String) {
     SIDELOADED("Sideloaded")
 }
 
+@Immutable
 data class LauncherPrefs(
     val pinnedPackages: List<String> = emptyList(),
     val hiddenPackages: Set<String> = emptySet(),
-    val backdropThemeId: String = "kyoto",
-    val chalkThemeId: String = "midnight",
-    val oledBlack: Boolean = false,
-    val adaptiveAppTint: Boolean = true,
     val use24HourClock: Boolean = false,
-    val ambientTimeoutMinutes: Int = 5,
     val homeOverrideEnabled: Boolean = true,
-    val showBrandWordmark: Boolean = true,
     val dockSeeded: Boolean = false,
     val dockStyle: String = "icons",
     val autoCheckUpdates: Boolean = true

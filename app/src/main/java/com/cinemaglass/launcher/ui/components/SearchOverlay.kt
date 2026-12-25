@@ -2,6 +2,7 @@ package com.cinemaglass.launcher.ui.components
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -35,18 +36,16 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cinemaglass.launcher.model.TvApp
 import com.cinemaglass.launcher.model.WatchNextItem
+import com.cinemaglass.launcher.ui.theme.ChalkColors
 import com.cinemaglass.launcher.ui.theme.ChalkFonts
 import com.cinemaglass.launcher.ui.theme.ChalkUnderline
-import com.cinemaglass.launcher.ui.theme.LocalChalkPalette
-import com.cinemaglass.launcher.ui.theme.dashedChalkBorder
-import com.cinemaglass.launcher.ui.theme.tvChalkFocusable
+import com.cinemaglass.launcher.ui.theme.tvFastFocusable
 
 @Composable
 fun SearchOverlayCard(
@@ -60,7 +59,6 @@ fun SearchOverlayCard(
     onClose: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val palette = LocalChalkPalette.current
     val micFocus = remember { FocusRequester() }
     LaunchedEffect(Unit) {
         runCatching { micFocus.requestFocus() }
@@ -72,41 +70,33 @@ fun SearchOverlayCard(
         q.isEmpty() || it.title.lowercase().contains(q) || it.providerLabel.lowercase().contains(q)
     }.take(6)
 
+    val cardShape = RoundedCornerShape(22.dp)
     Column(
         modifier = modifier
-            .width(740.dp)
-            .clip(RoundedCornerShape(24.dp))
-            .background(palette.panel.copy(alpha = if (palette.isLight) 0.96f else 0.94f))
-            .dashedChalkBorder(
-                color = palette.border,
-                cornerRadius = 24.dp,
-                strokeWidth = 1.5.dp
-            )
+            .width(720.dp)
+            .clip(cardShape)
+            .background(ChalkColors.PanelSolid, cardShape)
+            .border(1.dp, ChalkColors.Border, cardShape)
             .clickable(enabled = false, onClick = {})
-            .padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
+            .padding(22.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // Search & Voice bar
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
-                .background(palette.bg.copy(alpha = 0.72f))
-                .dashedChalkBorder(
-                    color = palette.border,
-                    cornerRadius = 16.dp,
-                    strokeWidth = 1.25.dp
-                )
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .clip(RoundedCornerShape(14.dp))
+                .background(ChalkColors.TileBg)
+                .border(1.dp, ChalkColors.Border, RoundedCornerShape(14.dp))
+                .padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Icon(Icons.Rounded.Search, contentDescription = null, tint = palette.chalkMuted, modifier = Modifier.size(20.dp))
+            Icon(Icons.Rounded.Search, contentDescription = null, tint = ChalkColors.ChalkMuted, modifier = Modifier.size(20.dp))
             Box(modifier = Modifier.weight(1f)) {
                 if (query.isEmpty()) {
                     Text(
-                        text = "Filter apps & Watch Next, or tap Hey Google…",
-                        color = palette.chalkMuted.copy(alpha = 0.75f),
+                        text = "Search apps or tap Voice…",
+                        color = ChalkColors.ChalkMuted,
                         fontFamily = ChalkFonts.Body,
                         fontSize = 15.sp
                     )
@@ -115,77 +105,62 @@ fun SearchOverlayCard(
                     value = query,
                     onValueChange = onQueryChange,
                     singleLine = true,
-                    cursorBrush = SolidColor(palette.yellow),
-                    textStyle = TextStyle(
-                        color = palette.chalk,
-                        fontFamily = ChalkFonts.Body,
-                        fontSize = 15.sp
-                    ),
+                    cursorBrush = SolidColor(ChalkColors.Accent),
+                    textStyle = TextStyle(color = ChalkColors.Chalk, fontFamily = ChalkFonts.Body, fontSize = 15.sp),
                     modifier = Modifier.fillMaxWidth()
                 )
             }
             Row(
                 modifier = Modifier
                     .focusRequester(micFocus)
-                    .tvChalkFocusable(
+                    .tvFastFocusable(
                         cornerRadius = 999.dp,
-                        focusedScale = 1.07f,
-                        focusedLiftDp = 1.dp,
-                        focusedBg = palette.chalk,
-                        unfocusedBg = palette.chalk.copy(alpha = 0.90f),
+                        focusedBg = Color.White,
+                        unfocusedBg = ChalkColors.Chalk,
                         unfocusedBorder = Color.Transparent,
-                        dashed = false,
+                        focusedBorder = ChalkColors.Accent,
                         onClick = onVoiceSearch
                     )
                     .padding(horizontal = 14.dp, vertical = 7.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Icon(Icons.Rounded.Mic, contentDescription = "Hey Google", tint = palette.bg, modifier = Modifier.size(16.dp))
-                Text("Voice", color = palette.bg, fontFamily = ChalkFonts.Body, fontSize = 13.sp)
+                Icon(Icons.Rounded.Mic, contentDescription = "Hey Google", tint = ChalkColors.Bg, modifier = Modifier.size(16.dp))
+                Text("Voice", color = ChalkColors.Bg, fontFamily = ChalkFonts.Body, fontSize = 13.sp)
             }
             Box(
                 modifier = Modifier
                     .size(34.dp)
-                    .tvChalkFocusable(
+                    .tvFastFocusable(
                         isCircle = true,
-                        focusedScale = 1.1f,
-                        focusedLiftDp = 1.dp,
-                        focusedBg = palette.chalk.copy(alpha = 0.22f),
-                        unfocusedBg = palette.chalk.copy(alpha = 0.10f),
+                        focusedBg = Color(0x30E6ECFB),
+                        unfocusedBg = ChalkColors.TileBg,
                         onClick = onClose
                     ),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(Icons.Rounded.Close, contentDescription = "Close", tint = palette.chalk, modifier = Modifier.size(18.dp))
+                Icon(Icons.Rounded.Close, contentDescription = "Close", tint = ChalkColors.Chalk, modifier = Modifier.size(18.dp))
             }
         }
 
-        // Results columns
         Row(
-            modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp),
-            horizontalArrangement = Arrangement.spacedBy(24.dp)
+            modifier = Modifier.fillMaxWidth().heightIn(max = 340.dp),
+            horizontalArrangement = Arrangement.spacedBy(22.dp)
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "APPS",
-                    color = palette.chalk,
-                    fontFamily = ChalkFonts.Title,
-                    fontSize = 20.sp
-                )
-                ChalkUnderline(color = palette.blue, width = 38.dp, height = 2.dp)
-                Spacer(modifier = Modifier.height(10.dp))
+                Text("APPS", color = ChalkColors.Chalk, fontFamily = ChalkFonts.Title, fontSize = 20.sp)
+                ChalkUnderline(width = 36.dp, color = ChalkColors.AccentBlue, height = 2.dp)
+                Spacer(modifier = Modifier.height(8.dp))
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(matchedApps, key = { it.packageName }) { app ->
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .tvChalkFocusable(
+                                .tvFastFocusable(
                                     cornerRadius = 12.dp,
                                     focusedScale = 1.03f,
-                                    focusedLiftDp = 1.dp,
-                                    focusedBg = palette.chalk.copy(alpha = 0.14f),
-                                    unfocusedBg = palette.bg.copy(alpha = 0.55f),
+                                    focusedBg = Color(0x28E6ECFB),
+                                    unfocusedBg = ChalkColors.TileBg,
                                     onClick = { onLaunchApp(app) }
                                 )
                                 .padding(horizontal = 12.dp, vertical = 9.dp),
@@ -195,32 +170,27 @@ fun SearchOverlayCard(
                             val bmp = app.squareIcon ?: app.tvBanner
                             if (bmp != null) {
                                 Image(
-                                    bitmap = bmp.asImageBitmap(),
+                                    bitmap = bmp,
                                     contentDescription = null,
                                     contentScale = ContentScale.Fit,
-                                    filterQuality = FilterQuality.High,
-                                    modifier = Modifier.size(30.dp).clip(RoundedCornerShape(7.dp))
+                                    filterQuality = FilterQuality.Medium,
+                                    modifier = Modifier.size(28.dp).clip(RoundedCornerShape(6.dp))
                                 )
                             }
-                            Text(app.label, color = palette.chalk, fontFamily = ChalkFonts.Body, fontSize = 14.sp)
+                            Text(app.label, color = ChalkColors.Chalk, fontFamily = ChalkFonts.Body, fontSize = 14.sp)
                         }
                     }
                 }
             }
 
             Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "WATCH NEXT",
-                    color = palette.chalk,
-                    fontFamily = ChalkFonts.Title,
-                    fontSize = 20.sp
-                )
-                ChalkUnderline(color = palette.pink, width = 62.dp, height = 2.dp)
-                Spacer(modifier = Modifier.height(10.dp))
+                Text("WATCH NEXT", color = ChalkColors.Chalk, fontFamily = ChalkFonts.Title, fontSize = 20.sp)
+                ChalkUnderline(width = 60.dp, color = ChalkColors.Danger, height = 2.dp)
+                Spacer(modifier = Modifier.height(8.dp))
                 if (matchedShows.isEmpty()) {
                     Text(
                         text = if (q.isEmpty()) "No Watch Next items yet" else "No matching titles",
-                        color = palette.chalkMuted,
+                        color = ChalkColors.ChalkMuted,
                         fontFamily = ChalkFonts.Body,
                         fontSize = 13.sp
                     )
@@ -230,19 +200,18 @@ fun SearchOverlayCard(
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .tvChalkFocusable(
+                                    .tvFastFocusable(
                                         cornerRadius = 12.dp,
                                         focusedScale = 1.03f,
-                                        focusedLiftDp = 1.dp,
-                                        focusedBg = palette.chalk.copy(alpha = 0.14f),
-                                        unfocusedBg = palette.bg.copy(alpha = 0.55f),
+                                        focusedBg = Color(0x28E6ECFB),
+                                        unfocusedBg = ChalkColors.TileBg,
                                         onClick = { onLaunchWatchNext(item) }
                                     )
                                     .padding(horizontal = 12.dp, vertical = 9.dp)
                             ) {
-                                Text(item.title, color = palette.chalk, fontFamily = ChalkFonts.Body, fontSize = 14.sp)
+                                Text(item.title, color = ChalkColors.Chalk, fontFamily = ChalkFonts.Body, fontSize = 14.sp)
                                 if (item.providerLabel.isNotBlank()) {
-                                    Text(item.providerLabel, color = palette.chalkMuted, fontFamily = ChalkFonts.Body, fontSize = 11.sp)
+                                    Text(item.providerLabel, color = ChalkColors.ChalkMuted, fontFamily = ChalkFonts.Body, fontSize = 11.sp)
                                 }
                             }
                         }

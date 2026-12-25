@@ -1,7 +1,7 @@
 package com.cinemaglass.launcher.ui
 
 import android.app.Application
-import android.text.format.DateFormat
+import androidx.compose.runtime.Immutable
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.cinemaglass.launcher.data.AppRepository
@@ -9,7 +9,6 @@ import com.cinemaglass.launcher.data.PreferencesRepository
 import com.cinemaglass.launcher.data.UpdateRepository
 import com.cinemaglass.launcher.data.WatchNextRepository
 import com.cinemaglass.launcher.model.AppsFilter
-import com.cinemaglass.launcher.model.BackdropTheme
 import com.cinemaglass.launcher.model.DockStyle
 import com.cinemaglass.launcher.model.LauncherPrefs
 import com.cinemaglass.launcher.model.LauncherTab
@@ -20,79 +19,46 @@ import com.cinemaglass.launcher.model.UpdateState
 import com.cinemaglass.launcher.model.WatchNextItem
 import com.cinemaglass.launcher.model.WatchNextState
 import com.cinemaglass.launcher.system.SystemController
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+@Immutable
 data class LauncherUiState(
     val allApps: List<TvApp> = emptyList(),
+    val visibleApps: List<TvApp> = emptyList(),
+    val hiddenApps: List<TvApp> = emptyList(),
+    val pinnedApps: List<TvApp> = emptyList(),
+    val filteredDrawerApps: List<TvApp> = emptyList(),
+    val liveTvApps: List<TvApp> = emptyList(),
     val watchNextState: WatchNextState = WatchNextState.Empty,
+    val watchNextItems: List<WatchNextItem> = emptyList(),
     val prefs: LauncherPrefs = LauncherPrefs(),
     val networkStatus: NetworkStatus = NetworkStatus.WIFI,
     val accessibilityEnabled: Boolean = false,
     val hdmiInputs: List<TvInputItem> = emptyList(),
-    val clockText: String = "",
-    val ambientDateText: String = "",
+    val tunerInputs: List<TvInputItem> = emptyList(),
     val activeTab: LauncherTab = LauncherTab.HOME,
     val appsFilter: AppsFilter = AppsFilter.ALL,
-    val focusedWatchNext: WatchNextItem? = null,
-    val focusedApp: TvApp? = null,
     val searchOpen: Boolean = false,
     val searchQuery: String = "",
     val settingsOpen: Boolean = false,
-    val ambientActive: Boolean = false,
     val appOptionsTarget: TvApp? = null,
     val detailsTarget: WatchNextItem? = null,
     val toastMessage: String? = null,
-    val launchingLabel: String? = null,
-    val currentVersionName: String = "2.0.0",
+    val currentVersionName: String = "2.1.0",
     val updateState: UpdateState = UpdateState.Idle
 ) {
-    val activeTheme: BackdropTheme
-        get() = BackdropTheme.byId(prefs.backdropThemeId)
-
     val activeDockStyle: DockStyle
         get() = DockStyle.fromId(prefs.dockStyle)
-
-    val visibleApps: List<TvApp>
-        get() = allApps.filterNot { it.packageName in prefs.hiddenPackages }
-
-    val hiddenApps: List<TvApp>
-        get() = allApps.filter { it.packageName in prefs.hiddenPackages }
-
-    val pinnedApps: List<TvApp>
-        get() {
-            val map = visibleApps.associateBy { it.packageName }
-            return prefs.pinnedPackages.mapNotNull { map[it] }
-        }
-
-    val spotlightApp: TvApp?
-        get() = focusedApp ?: pinnedApps.firstOrNull() ?: visibleApps.firstOrNull()
-
-    val tunerInputs: List<TvInputItem>
-        get() = hdmiInputs.filter { it.typeLabel == "TUNER" }
-
-    val liveTvApps: List<TvApp>
-        get() = visibleApps.filter { SystemController.isLiveTvApp(it.packageName, it.label) }
-
-    val filteredDrawerApps: List<TvApp>
-        get() = when (appsFilter) {
-            AppsFilter.ALL -> visibleApps
-            AppsFilter.TV -> visibleApps.filter { it.isLeanback }
-            AppsFilter.SIDELOADED -> visibleApps.filter { !it.isLeanback }
-        }
-
-    val watchNextItems: List<WatchNextItem>
-        get() = (watchNextState as? WatchNextState.Loaded)?.items.orEmpty()
-
-    val heroWatchNext: WatchNextItem?
-        get() = focusedWatchNext ?: watchNextItems.firstOrNull()
 }
 
 class LauncherViewModel(application: Application) : AndroidViewModel(application) {
@@ -108,20 +74,24 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     )
     val uiState: StateFlow<LauncherUiState> = _uiState.asStateFlow()
 
-    @Volatile
-    private var lastInteractionMs: Long = System.currentTimeMillis()
+    // High-frequency isolated flows so D-pad focus hops & clock ticks never recompose the root UI
+    private val _focusedApp = MutableStateFlow<TvApp?>(null)
+    val focusedApp: StateFlow<TvApp?> = _focusedApp.asStateFlow()
+
+    private val _clockText = MutableStateFlow("")
+    val clockText: StateFlow<String> = _clockText.asStateFlow()
+
     @Volatile
     private var lastUpdateCheckMs: Long = 0L
-    private var toastClearJob: kotlinx.coroutines.Job? = null
-    private var launchCurtainJob: kotlinx.coroutines.Job? = null
-    private var pendingUpdateFile: java.io.File? = null
+    private var toastClearJob: Job? = null
+    private var pendingUpdateFile: File? = null
 
     init {
         updateRepo.cleanupOldUpdates()
 
         viewModelScope.launch {
             prefsRepo.prefsFlow.collect { prefs ->
-                _uiState.update { it.copy(prefs = prefs) }
+                updateStateRecomputed { it.copy(prefs = prefs) }
                 updateClock(prefs.use24HourClock)
             }
         }
@@ -142,18 +112,11 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 refreshAppsAndWatchNext()
             }
         }
-        // Lightweight clock, idle-ambient, and throttled 6-hour update check ticker
+        // Lightweight clock & throttled 6-hour update check ticker
         viewModelScope.launch {
             while (true) {
                 val state = _uiState.value
                 updateClock(state.prefs.use24HourClock)
-                val timeoutMin = state.prefs.ambientTimeoutMinutes
-                if (timeoutMin > 0 && !state.ambientActive && !state.searchOpen && !state.settingsOpen) {
-                    val idleMs = System.currentTimeMillis() - lastInteractionMs
-                    if (idleMs >= timeoutMin * 60_000L) {
-                        _uiState.update { it.copy(ambientActive = true) }
-                    }
-                }
                 if (state.prefs.autoCheckUpdates &&
                     System.currentTimeMillis() - lastUpdateCheckMs > UPDATE_CHECK_INTERVAL_MS
                 ) {
@@ -164,27 +127,49 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    private fun updateStateRecomputed(transform: (LauncherUiState) -> LauncherUiState) {
+        _uiState.update { current -> recompute(transform(current)) }
+    }
+
+    private fun recompute(state: LauncherUiState): LauncherUiState {
+        val hidden = state.prefs.hiddenPackages
+        val visible = state.allApps.filterNot { it.packageName in hidden }
+        val hiddenList = state.allApps.filter { it.packageName in hidden }
+        val byPkg = visible.associateBy { it.packageName }
+        val pinned = state.prefs.pinnedPackages.mapNotNull { byPkg[it] }
+        val filtered = when (state.appsFilter) {
+            AppsFilter.ALL -> visible
+            AppsFilter.TV -> visible.filter { it.isLeanback }
+            AppsFilter.SIDELOADED -> visible.filter { !it.isLeanback }
+        }
+        val liveApps = visible.filter { SystemController.isLiveTvApp(it.packageName, it.label) }
+        val tuners = state.hdmiInputs.filter { it.typeLabel == "TUNER" }
+        val wnItems = (state.watchNextState as? WatchNextState.Loaded)?.items.orEmpty()
+
+        return state.copy(
+            visibleApps = visible,
+            hiddenApps = hiddenList,
+            pinnedApps = pinned,
+            filteredDrawerApps = filtered,
+            liveTvApps = liveApps,
+            tunerInputs = tuners,
+            watchNextItems = wnItems
+        )
+    }
+
     fun onResume() {
-        recordUserInteraction()
-        launchCurtainJob?.cancel()
-        _uiState.update { it.copy(launchingLabel = null) }
         viewModelScope.launch {
-            _uiState.update {
-                it.copy(
-                    accessibilityEnabled = systemController.isAccessibilityServiceEnabled(),
-                    hdmiInputs = systemController.queryHdmiInputs()
-                )
-            }
+            val inputs = systemController.queryHdmiInputs()
+            val acc = systemController.isAccessibilityServiceEnabled()
+            updateStateRecomputed { it.copy(accessibilityEnabled = acc, hdmiInputs = inputs) }
             refreshWatchNext()
-            // If user just granted install permission for a downloaded update, resume install
+
             val currentUpdate = _uiState.value.updateState
             if (currentUpdate is UpdateState.NeedsPermission && updateRepo.canInstallPackages()) {
                 val file = pendingUpdateFile
+                _uiState.update { it.copy(updateState = UpdateState.Available(currentUpdate.info)) }
                 if (file != null && file.exists()) {
-                    _uiState.update { it.copy(updateState = UpdateState.Available(currentUpdate.info)) }
                     updateRepo.launchApkInstaller(file)
-                } else {
-                    _uiState.update { it.copy(updateState = UpdateState.Available(currentUpdate.info)) }
                 }
             }
         }
@@ -193,12 +178,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun refreshAll() {
         viewModelScope.launch {
             refreshAppsAndWatchNext()
-            _uiState.update {
-                it.copy(
-                    accessibilityEnabled = systemController.isAccessibilityServiceEnabled(),
-                    hdmiInputs = systemController.queryHdmiInputs()
-                )
-            }
+            val inputs = systemController.queryHdmiInputs()
+            val acc = systemController.isAccessibilityServiceEnabled()
+            updateStateRecomputed { it.copy(accessibilityEnabled = acc, hdmiInputs = inputs) }
         }
     }
 
@@ -209,27 +191,26 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             val defaults = appRepo.pickDefaultDockPackages(apps, maxCount = 7)
             prefsRepo.seedPinnedIfEmpty(defaults)
         }
-        _uiState.update { it.copy(allApps = apps) }
+        updateStateRecomputed { it.copy(allApps = apps) }
+        if (_focusedApp.value == null) {
+            val s = _uiState.value
+            _focusedApp.value = s.pinnedApps.firstOrNull() ?: s.visibleApps.firstOrNull()
+        }
         refreshWatchNext(apps)
     }
 
     private suspend fun refreshWatchNext(apps: List<TvApp> = _uiState.value.allApps) {
         val labels = apps.associate { it.packageName to it.label }
         val wn = watchNextRepo.loadWatchNext(labels)
-        _uiState.update { state ->
-            val currentFocusedId = state.focusedWatchNext?.id
-            val resolvedFocus = (wn as? WatchNextState.Loaded)?.items?.firstOrNull { it.id == currentFocusedId }
-                ?: (wn as? WatchNextState.Loaded)?.items?.firstOrNull()
-            state.copy(watchNextState = wn, focusedWatchNext = resolvedFocus)
-        }
+        updateStateRecomputed { it.copy(watchNextState = wn) }
     }
 
     private fun updateClock(use24h: Boolean) {
-        val now = Date()
         val fmt = if (use24h) "HH:mm" else "h:mm a"
-        val timeStr = SimpleDateFormat(fmt, Locale.getDefault()).format(now)
-        val dateStr = DateFormat.format("EEEE, MMMM d", now).toString().uppercase(Locale.getDefault())
-        _uiState.update { it.copy(clockText = timeStr, ambientDateText = dateStr) }
+        val timeStr = SimpleDateFormat(fmt, Locale.getDefault()).format(Date())
+        if (_clockText.value != timeStr) {
+            _clockText.value = timeStr
+        }
     }
 
     fun checkForUpdates(manual: Boolean) {
@@ -295,15 +276,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         updateRepo.openInstallPermissionSettings()
     }
 
-    fun recordUserInteraction() {
-        lastInteractionMs = System.currentTimeMillis()
-        if (_uiState.value.ambientActive) {
-            _uiState.update { it.copy(ambientActive = false) }
-        }
-    }
-
     fun selectTab(tab: LauncherTab) {
-        recordUserInteraction()
         _uiState.update {
             it.copy(
                 activeTab = tab,
@@ -315,51 +288,26 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
         if (tab == LauncherTab.INPUTS || tab == LauncherTab.LIVE) {
             viewModelScope.launch {
-                _uiState.update { it.copy(hdmiInputs = systemController.queryHdmiInputs()) }
+                val inputs = systemController.queryHdmiInputs()
+                updateStateRecomputed { it.copy(hdmiInputs = inputs) }
             }
         }
     }
 
     fun setAppsFilter(filter: AppsFilter) {
-        _uiState.update { it.copy(appsFilter = filter) }
-    }
-
-    fun focusWatchNext(item: WatchNextItem) {
-        _uiState.update { it.copy(focusedWatchNext = item, focusedApp = null) }
+        updateStateRecomputed { it.copy(appsFilter = filter) }
     }
 
     fun focusApp(app: TvApp) {
-        _uiState.update { it.copy(focusedApp = app) }
-    }
-
-    private fun launchWithCurtain(label: String, errorMsg: String, launcher: () -> Boolean) {
-        recordUserInteraction()
-        launchCurtainJob?.cancel()
-        _uiState.update {
-            it.copy(
-                launchingLabel = label,
-                searchOpen = false,
-                settingsOpen = false,
-                appOptionsTarget = null,
-                detailsTarget = null
-            )
-        }
-        launchCurtainJob = viewModelScope.launch {
-            delay(130L)
-            val ok = launcher()
-            if (!ok) {
-                _uiState.update { it.copy(launchingLabel = null) }
-                showToast(errorMsg)
-            } else {
-                delay(1200L)
-                _uiState.update { it.copy(launchingLabel = null) }
-            }
+        if (_focusedApp.value?.packageName != app.packageName) {
+            _focusedApp.value = app
         }
     }
 
     fun launchApp(app: TvApp) {
-        launchWithCurtain(app.label, "Could not open ${app.label}") {
-            appRepo.launchApp(app.packageName)
+        _uiState.update { it.copy(searchOpen = false, appOptionsTarget = null) }
+        if (!appRepo.launchApp(app.packageName)) {
+            showToast("Could not open ${app.label}")
         }
     }
 
@@ -369,8 +317,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun launchWatchNext(item: WatchNextItem) {
-        launchWithCurtain(item.title, "Could not resume ${item.title}") {
-            watchNextRepo.launchWatchNext(item)
+        _uiState.update { it.copy(detailsTarget = null, searchOpen = false) }
+        if (!watchNextRepo.launchWatchNext(item)) {
+            showToast("Could not resume ${item.title}")
         }
     }
 
@@ -383,7 +332,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun toggleSearch(open: Boolean) {
-        recordUserInteraction()
         _uiState.update {
             it.copy(
                 searchOpen = open,
@@ -400,27 +348,20 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun toggleSettings(open: Boolean) {
-        recordUserInteraction()
         _uiState.update {
             it.copy(
                 settingsOpen = open,
                 searchOpen = if (open) false else it.searchOpen,
                 appOptionsTarget = null,
                 detailsTarget = null,
-                accessibilityEnabled = if (open) systemController.isAccessibilityServiceEnabled() else it.accessibilityEnabled,
-                hdmiInputs = if (open) systemController.queryHdmiInputs() else it.hdmiInputs
+                accessibilityEnabled = if (open) systemController.isAccessibilityServiceEnabled() else it.accessibilityEnabled
             )
         }
-    }
-
-    fun startAmbientNow() {
-        _uiState.update { it.copy(settingsOpen = false, searchOpen = false, ambientActive = true) }
     }
 
     fun dismissOverlays(): Boolean {
         val s = _uiState.value
         return when {
-            s.ambientActive -> { recordUserInteraction(); true }
             s.appOptionsTarget != null -> { _uiState.update { it.copy(appOptionsTarget = null) }; true }
             s.detailsTarget != null -> { _uiState.update { it.copy(detailsTarget = null) }; true }
             s.searchOpen -> { toggleSearch(false); true }
@@ -430,7 +371,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    // Preferences mutations
     fun togglePinned(pkg: String, label: String) = viewModelScope.launch {
         val wasPinned = pkg in _uiState.value.prefs.pinnedPackages
         prefsRepo.togglePinned(pkg)
@@ -449,19 +389,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         showToast(if (wasHidden) "Restored $label" else "Hidden $label")
     }
 
-    fun setBackdropTheme(themeId: String) = viewModelScope.launch {
-        prefsRepo.setBackdropTheme(themeId)
-    }
-
-    fun setChalkTheme(themeId: String) = viewModelScope.launch {
-        prefsRepo.setChalkTheme(themeId)
-    }
-
-    fun setOledBlack(enabled: Boolean) = viewModelScope.launch {
-        prefsRepo.setOledBlack(enabled)
-        showToast(if (enabled) "OLED True Black on" else "Chalkboard tint restored")
-    }
-
     fun setDockStyle(style: DockStyle) = viewModelScope.launch {
         prefsRepo.setDockStyle(style.id)
         showToast("Dock style: ${style.label}")
@@ -472,21 +399,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         showToast(if (enabled) "Auto-check updates on" else "Auto-check updates off")
     }
 
-    fun setAdaptiveAppTint(enabled: Boolean) = viewModelScope.launch {
-        prefsRepo.setAdaptiveAppTint(enabled)
-    }
-
     fun setUse24HourClock(enabled: Boolean) = viewModelScope.launch {
         prefsRepo.setUse24HourClock(enabled)
-    }
-
-    fun setShowBrandWordmark(show: Boolean) = viewModelScope.launch {
-        prefsRepo.setShowBrandWordmark(show)
-    }
-
-    fun setAmbientTimeout(minutes: Int) = viewModelScope.launch {
-        prefsRepo.setAmbientTimeoutMinutes(minutes)
-        showToast(if (minutes == 0) "Auto Ambient turned off" else "Ambient after ${minutes}m idle")
     }
 
     fun setHomeOverrideEnabled(enabled: Boolean) = viewModelScope.launch {
@@ -494,7 +408,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         showToast(if (enabled) "Home override active" else "Home override paused")
     }
 
-    // System controls
     fun launchVoiceSearch() {
         toggleSearch(false)
         if (!systemController.launchVoiceSearch()) {
@@ -511,17 +424,18 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             showToast("Open TV Settings > Accessibility")
         }
     }
-    fun openScreensaverSettings() { systemController.openScreensaverSettings() }
 
     fun launchInput(input: TvInputItem) {
-        launchWithCurtain(input.label, "Could not switch to ${input.label}") {
-            systemController.launchInput(input.id)
+        _uiState.update { it.copy(settingsOpen = false) }
+        if (!systemController.launchInput(input.id)) {
+            showToast("Could not switch to ${input.label}")
         }
     }
 
     fun openLiveTv() {
-        launchWithCurtain("Live TV", "Could not open Live TV") {
-            systemController.openLiveTv(_uiState.value.visibleApps)
+        _uiState.update { it.copy(settingsOpen = false) }
+        if (!systemController.openLiveTv(_uiState.value.visibleApps)) {
+            showToast("Could not open Live TV")
         }
     }
 
@@ -538,7 +452,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         toastClearJob?.cancel()
         _uiState.update { it.copy(toastMessage = msg) }
         toastClearJob = viewModelScope.launch {
-            delay(2600L)
+            delay(2200L)
             _uiState.update { it.copy(toastMessage = null) }
         }
     }

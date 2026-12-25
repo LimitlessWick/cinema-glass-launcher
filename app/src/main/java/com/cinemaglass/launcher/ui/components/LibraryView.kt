@@ -1,6 +1,7 @@
 package com.cinemaglass.launcher.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,12 +33,10 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.cinemaglass.launcher.model.WatchNextItem
 import com.cinemaglass.launcher.model.WatchNextState
-import com.cinemaglass.launcher.ui.theme.ChalkBadge
+import com.cinemaglass.launcher.ui.theme.ChalkColors
 import com.cinemaglass.launcher.ui.theme.ChalkFonts
 import com.cinemaglass.launcher.ui.theme.ChalkUnderline
-import com.cinemaglass.launcher.ui.theme.LocalChalkPalette
-import com.cinemaglass.launcher.ui.theme.dashedChalkBorder
-import com.cinemaglass.launcher.ui.theme.tvChalkFocusable
+import com.cinemaglass.launcher.ui.theme.tvFastFocusable
 
 @Composable
 fun LibraryView(
@@ -47,18 +46,14 @@ fun LibraryView(
     onOpenStockGoogleTv: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val palette = LocalChalkPalette.current
+    val panelShape = RoundedCornerShape(22.dp)
     Column(
         modifier = modifier
             .fillMaxSize()
-            .clip(RoundedCornerShape(24.dp))
-            .background(palette.panel.copy(alpha = if (palette.isLight) 0.90f else 0.84f))
-            .dashedChalkBorder(
-                color = palette.border,
-                cornerRadius = 24.dp,
-                strokeWidth = 1.5.dp
-            )
-            .padding(horizontal = 26.dp, vertical = 20.dp)
+            .clip(panelShape)
+            .background(ChalkColors.Panel, panelShape)
+            .border(1.dp, ChalkColors.Border, panelShape)
+            .padding(horizontal = 24.dp, vertical = 18.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -66,28 +61,21 @@ fun LibraryView(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Column {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Text(
-                        text = "Library & Watch Next",
-                        color = palette.chalk,
-                        fontFamily = ChalkFonts.Title,
-                        fontSize = 30.sp,
-                        lineHeight = 32.sp
-                    )
-                    ChalkBadge(text = "OFF HOME", accentColor = palette.yellow)
-                }
-                Spacer(modifier = Modifier.height(3.dp))
-                ChalkUnderline(color = palette.yellow, width = 72.dp, height = 2.5.dp)
+                Text(
+                    text = "Library",
+                    color = ChalkColors.Chalk,
+                    fontFamily = ChalkFonts.Title,
+                    fontSize = 30.sp,
+                    lineHeight = 32.sp
+                )
+                ChalkUnderline(width = 52.dp, height = 2.5.dp)
             }
             Box(
                 modifier = Modifier
-                    .tvChalkFocusable(
+                    .tvFastFocusable(
                         cornerRadius = 999.dp,
-                        focusedBg = palette.chalk.copy(alpha = 0.16f),
-                        unfocusedBg = palette.panel.copy(alpha = 0.65f),
+                        focusedBg = Color(0x28E6ECFB),
+                        unfocusedBg = ChalkColors.TileBg,
                         onClick = onOpenStockGoogleTv
                     )
                     .padding(horizontal = 16.dp, vertical = 8.dp),
@@ -95,7 +83,7 @@ fun LibraryView(
             ) {
                 Text(
                     text = "Google TV Library",
-                    color = palette.chalk,
+                    color = ChalkColors.Chalk,
                     fontFamily = ChalkFonts.Body,
                     fontSize = 14.sp
                 )
@@ -113,18 +101,16 @@ fun LibraryView(
                     modifier = Modifier.fillMaxSize()
                 ) {
                     items(watchNextState.items, key = { it.id }) { item ->
-                        Column(modifier = Modifier.animateItem()) {
+                        Column {
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .aspectRatio(16f / 9f)
-                                    .tvChalkFocusable(
+                                    .tvFastFocusable(
                                         cornerRadius = 14.dp,
-                                        focusedScale = 1.06f,
-                                        focusedLiftDp = 3.dp,
-                                        unfocusedBg = palette.bg.copy(alpha = 0.85f),
-                                        unfocusedBorder = palette.border,
-                                        focusedBorder = palette.yellow,
+                                        focusedScale = 1.05f,
+                                        unfocusedBg = ChalkColors.TileBg,
+                                        focusedBorder = ChalkColors.Accent,
                                         onLongClick = { onOpenDetails(item) },
                                         onClick = { onLaunchItem(item) }
                                     )
@@ -142,8 +128,8 @@ fun LibraryView(
                                         .fillMaxSize()
                                         .background(
                                             Brush.verticalGradient(
-                                                0.45f to Color.Transparent,
-                                                1.0f to palette.bg.copy(alpha = 0.85f)
+                                                0.5f to Color.Transparent,
+                                                1.0f to Color(0xCC070F22)
                                             )
                                         )
                                 )
@@ -152,14 +138,14 @@ fun LibraryView(
                                         modifier = Modifier
                                             .align(Alignment.BottomStart)
                                             .fillMaxWidth()
-                                            .height(3.5.dp)
-                                            .background(palette.chalk.copy(alpha = 0.28f))
+                                            .height(3.dp)
+                                            .background(Color(0x44E6ECFB))
                                     ) {
                                         Box(
                                             modifier = Modifier
                                                 .fillMaxWidth(item.progressFraction)
-                                                .height(3.5.dp)
-                                                .background(palette.yellow)
+                                                .height(3.dp)
+                                                .background(ChalkColors.Accent)
                                         )
                                     }
                                 }
@@ -167,7 +153,7 @@ fun LibraryView(
                             Spacer(modifier = Modifier.height(6.dp))
                             Text(
                                 text = item.title,
-                                color = palette.chalk,
+                                color = ChalkColors.Chalk,
                                 fontFamily = ChalkFonts.Body,
                                 fontSize = 14.sp,
                                 maxLines = 1,
@@ -180,7 +166,7 @@ fun LibraryView(
                             if (sub.isNotBlank()) {
                                 Text(
                                     text = sub,
-                                    color = palette.chalkMuted,
+                                    color = ChalkColors.ChalkMuted,
                                     fontFamily = ChalkFonts.Body,
                                     fontSize = 11.sp,
                                     maxLines = 1,
@@ -195,7 +181,7 @@ fun LibraryView(
             is WatchNextState.PermissionRestricted -> {
                 EmptyLibraryMessage(
                     title = "Watch Next Access Restricted",
-                    body = "On this Google TV version, Watch Next requires a one-time ADB permission grant:\n\nadb shell pm grant com.cinemaglass.launcher com.android.providers.tv.permission.READ_EPG_DATA",
+                    body = "Grant permission once via ADB:\n\nadb shell pm grant com.cinemaglass.launcher com.android.providers.tv.permission.READ_EPG_DATA",
                     ctaLabel = "Open Google TV Library",
                     onCta = onOpenStockGoogleTv
                 )
@@ -204,7 +190,7 @@ fun LibraryView(
             is WatchNextState.Empty -> {
                 EmptyLibraryMessage(
                     title = "Nothing Queued Yet",
-                    body = "Shows you start in apps that publish to Android TV Watch Next (like Plex, Prime Video, Disney+, or Hulu) appear right here — keeping your Home screen clean and calm.",
+                    body = "Shows from apps that publish to Android TV Watch Next appear here.",
                     ctaLabel = "Open Google TV Library",
                     onCta = onOpenStockGoogleTv
                 )
@@ -220,46 +206,45 @@ private fun EmptyLibraryMessage(
     ctaLabel: String,
     onCta: () -> Unit
 ) {
-    val palette = LocalChalkPalette.current
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(
-            modifier = Modifier.widthIn(max = 540.dp),
+            modifier = Modifier.widthIn(max = 520.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
                 text = title,
-                color = palette.chalk,
+                color = ChalkColors.Chalk,
                 fontFamily = ChalkFonts.Title,
-                fontSize = 28.sp,
+                fontSize = 26.sp,
                 textAlign = TextAlign.Center
             )
             Spacer(modifier = Modifier.height(6.dp))
-            ChalkUnderline(color = palette.yellow, width = 64.dp, height = 2.5.dp)
-            Spacer(modifier = Modifier.height(12.dp))
+            ChalkUnderline(width = 58.dp, height = 2.5.dp)
+            Spacer(modifier = Modifier.height(10.dp))
             Text(
                 text = body,
-                color = palette.chalkMuted,
+                color = ChalkColors.ChalkMuted,
                 fontFamily = ChalkFonts.Body,
                 fontSize = 13.sp,
-                lineHeight = 20.sp,
+                lineHeight = 19.sp,
                 textAlign = TextAlign.Center
             )
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(18.dp))
             Box(
                 modifier = Modifier
-                    .tvChalkFocusable(
+                    .tvFastFocusable(
                         cornerRadius = 999.dp,
-                        focusedBg = palette.chalk,
-                        unfocusedBg = palette.chalk.copy(alpha = 0.90f),
+                        focusedBg = Color.White,
+                        unfocusedBg = ChalkColors.Chalk,
                         unfocusedBorder = Color.Transparent,
-                        dashed = false,
+                        focusedBorder = ChalkColors.Accent,
                         onClick = onCta
                     )
-                    .padding(horizontal = 24.dp, vertical = 10.dp)
+                    .padding(horizontal = 22.dp, vertical = 9.dp)
             ) {
                 Text(
                     text = ctaLabel,
-                    color = palette.bg,
+                    color = ChalkColors.Bg,
                     fontFamily = ChalkFonts.Body,
                     fontSize = 14.sp
                 )

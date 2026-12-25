@@ -16,8 +16,9 @@ import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.provider.Settings
 import android.util.DisplayMetrics
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.content.ContextCompat
-import androidx.palette.graphics.Palette
 import com.cinemaglass.launcher.model.TvApp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
@@ -28,10 +29,9 @@ import kotlinx.coroutines.withContext
 class AppRepository(private val context: Context) {
 
     private data class CachedAppVisuals(
-        val squareIcon: Bitmap?,
+        val squareIcon: ImageBitmap?,
         val isFullBleedSquare: Boolean,
-        val tvBanner: Bitmap?,
-        val accentColor: Int
+        val tvBanner: ImageBitmap?
     )
 
     private val pm: PackageManager = context.packageManager
@@ -83,7 +83,7 @@ class AppRepository(private val context: Context) {
             if (pkg == ownPackage || seen.containsKey(pkg)) continue
             val label = runCatching { ri.loadLabel(pm).toString() }.getOrDefault(pkg)
             val visuals = iconCache.getOrPut(pkg) {
-                loadHighResVisuals(pkg, ri)
+                loadTvVisuals(pkg, ri)
             }
             seen[pkg] = TvApp(
                 packageName = pkg,
@@ -91,18 +91,17 @@ class AppRepository(private val context: Context) {
                 isLeanback = pkg in leanbackPackages,
                 squareIcon = visuals.squareIcon,
                 isFullBleedSquare = visuals.isFullBleedSquare,
-                tvBanner = visuals.tvBanner,
-                accentColor = visuals.accentColor
+                tvBanner = visuals.tvBanner
             )
         }
 
         seen.values.sortedWith(compareByDescending<TvApp> { it.isLeanback }.thenBy { it.label.lowercase() })
     }
 
-    private fun loadHighResVisuals(pkg: String, ri: ResolveInfo): CachedAppVisuals {
+    private fun loadTvVisuals(pkg: String, ri: ResolveInfo): CachedAppVisuals {
         val appRes = runCatching { pm.getResourcesForApplication(pkg) }.getOrNull()
 
-        // 1. Square icon at XXXHIGH density (384x384 target)
+        // 1. Square icon supersampled for crisp 1080p/4K dock tiles (192x192 target)
         val iconResId = ri.activityInfo.icon.takeIf { it != 0 }
             ?: ri.activityInfo.applicationInfo.icon
         val rawIcon = loadHighDensityDrawable(appRes, iconResId)
@@ -111,7 +110,7 @@ class AppRepository(private val context: Context) {
 
         val (squareIcon, isFullBleed) = rawIcon?.let { renderSquareIcon(it) } ?: (null to false)
 
-        // 2. Wide 16:9 TV banner at XXXHIGH density (640x360 target)
+        // 2. Wide 16:9 TV banner supersampled (400x225 target)
         val bannerResId = ri.activityInfo.bannerResource.takeIf { it != 0 }
             ?: ri.activityInfo.applicationInfo.banner
         val rawBanner = loadHighDensityDrawable(appRes, bannerResId)
@@ -120,28 +119,24 @@ class AppRepository(private val context: Context) {
 
         val tvBanner = rawBanner?.let { renderBannerBitmap(it) }
 
-        val paletteSource = squareIcon ?: tvBanner
-        val accent = paletteSource?.let { extractAccentColor(it) } ?: DEFAULT_ACCENT
-
         return CachedAppVisuals(
-            squareIcon = squareIcon,
+            squareIcon = squareIcon?.asImageBitmap(),
             isFullBleedSquare = isFullBleed,
-            tvBanner = tvBanner,
-            accentColor = accent
+            tvBanner = tvBanner?.asImageBitmap()
         )
     }
 
     private fun loadHighDensityDrawable(res: android.content.res.Resources?, resId: Int): Drawable? {
         if (res == null || resId == 0) return null
         return runCatching {
-            res.getDrawableForDensity(resId, DisplayMetrics.DENSITY_XXXHIGH, null)
-        }.getOrNull() ?: runCatching {
             res.getDrawableForDensity(resId, DisplayMetrics.DENSITY_XXHIGH, null)
+        }.getOrNull() ?: runCatching {
+            res.getDrawableForDensity(resId, DisplayMetrics.DENSITY_XHIGH, null)
         }.getOrNull()
     }
 
     private fun renderSquareIcon(drawable: Drawable): Pair<Bitmap?, Boolean> = runCatching {
-        val size = 384
+        val size = 192
         if (drawable is AdaptiveIconDrawable) {
             val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(bmp)
@@ -158,13 +153,13 @@ class AppRepository(private val context: Context) {
             }
             bmp to (bg != null)
         } else {
-            val bmp = renderAspectBitmap(drawable, maxW = 512, maxH = 512, vectorW = size, vectorH = size)
+            val bmp = renderAspectBitmap(drawable, maxW = 256, maxH = 256, vectorW = size, vectorH = size)
             bmp to false
         }
     }.getOrDefault(null to false)
 
     private fun renderBannerBitmap(drawable: Drawable): Bitmap? = runCatching {
-        renderAspectBitmap(drawable, maxW = 640, maxH = 360, vectorW = 640, vectorH = 360)
+        renderAspectBitmap(drawable, maxW = 400, maxH = 225, vectorW = 400, vectorH = 225)
     }.getOrNull()
 
     private fun renderAspectBitmap(
@@ -254,18 +249,7 @@ class AppRepository(private val context: Context) {
     private fun safeQueryActivities(intent: Intent) =
         runCatching { pm.queryIntentActivities(intent, 0) }.getOrDefault(emptyList())
 
-    private fun extractAccentColor(bitmap: Bitmap): Int = runCatching {
-        val palette = Palette.from(bitmap).maximumColorCount(12).generate()
-        palette.getVibrantColor(
-            palette.getMutedColor(
-                palette.getDominantColor(DEFAULT_ACCENT)
-            )
-        )
-    }.getOrDefault(DEFAULT_ACCENT)
-
     companion object {
-        private const val DEFAULT_ACCENT = 0xFFD99B58.toInt() // Warm lantern amber
-
         private val PREFERRED_PACKAGES = listOf(
             "com.netflix.ninja",
             "com.google.android.youtube.tv",

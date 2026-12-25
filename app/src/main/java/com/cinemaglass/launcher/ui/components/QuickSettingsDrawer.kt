@@ -1,11 +1,5 @@
 package com.cinemaglass.launcher.ui.components
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -19,7 +13,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -28,7 +21,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Input
 import androidx.compose.material.icons.rounded.Bluetooth
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DisplaySettings
@@ -38,7 +30,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,30 +38,22 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.cinemaglass.launcher.model.BackdropTheme
 import com.cinemaglass.launcher.model.DockStyle
 import com.cinemaglass.launcher.model.LauncherPrefs
 import com.cinemaglass.launcher.model.TvApp
-import com.cinemaglass.launcher.model.TvInputItem
 import com.cinemaglass.launcher.model.UpdateState
-import com.cinemaglass.launcher.ui.theme.CHALK_THEMES
+import com.cinemaglass.launcher.ui.theme.ChalkColors
 import com.cinemaglass.launcher.ui.theme.ChalkFonts
-import com.cinemaglass.launcher.ui.theme.ChalkThemeGroup
-import com.cinemaglass.launcher.ui.theme.ChalkThemeSpec
 import com.cinemaglass.launcher.ui.theme.ChalkUnderline
-import com.cinemaglass.launcher.ui.theme.LocalChalkPalette
-import com.cinemaglass.launcher.ui.theme.dashedChalkBorder
-import com.cinemaglass.launcher.ui.theme.tvChalkFocusable
+import com.cinemaglass.launcher.ui.theme.tvFastFocusable
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun QuickSettingsDrawerPanel(
     prefs: LauncherPrefs,
     accessibilityEnabled: Boolean,
-    hdmiInputs: List<TvInputItem>,
     hiddenApps: List<TvApp>,
     currentVersionName: String,
     updateState: UpdateState,
@@ -79,20 +62,11 @@ fun QuickSettingsDrawerPanel(
     onBluetooth: () -> Unit,
     onDisplay: () -> Unit,
     onAllSettings: () -> Unit,
-    onLaunchInput: (TvInputItem) -> Unit,
-    onSelectChalkTheme: (String) -> Unit,
-    onToggleOledBlack: (Boolean) -> Unit,
-    onSelectBackdropTheme: (String) -> Unit,
     onSelectDockStyle: (DockStyle) -> Unit,
-    onToggleAdaptiveTint: (Boolean) -> Unit,
     onToggle24h: (Boolean) -> Unit,
-    onToggleWordmark: (Boolean) -> Unit,
     onToggleHomeOverride: (Boolean) -> Unit,
     onOpenAccessibility: () -> Unit,
     onOpenStockGoogleTv: () -> Unit,
-    onStartAmbient: () -> Unit,
-    onSelectAmbientTimeout: (Int) -> Unit,
-    onOpenScreensaverSettings: () -> Unit,
     onToggleAutoUpdates: (Boolean) -> Unit,
     onCheckUpdates: () -> Unit,
     onInstallUpdate: () -> Unit,
@@ -100,27 +74,23 @@ fun QuickSettingsDrawerPanel(
     onUnhideApp: (TvApp) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val palette = LocalChalkPalette.current
     val closeFocus = remember { FocusRequester() }
     LaunchedEffect(Unit) {
         runCatching { closeFocus.requestFocus() }
     }
+    val shape = RoundedCornerShape(22.dp)
 
     Column(
         modifier = modifier
-            .width(420.dp)
+            .width(380.dp)
             .fillMaxHeight()
             .padding(top = 18.dp, bottom = 18.dp, end = 18.dp)
-            .clip(RoundedCornerShape(24.dp))
-            .background(palette.panel.copy(alpha = if (palette.isLight) 0.96f else 0.94f))
-            .dashedChalkBorder(
-                color = palette.border,
-                cornerRadius = 24.dp,
-                strokeWidth = 1.5.dp
-            )
+            .clip(shape)
+            .background(ChalkColors.PanelSolid, shape)
+            .border(1.dp, ChalkColors.Border, shape)
             .clickable(enabled = false, onClick = {})
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp, vertical = 22.dp),
+            .padding(horizontal = 22.dp, vertical = 20.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         // Header
@@ -132,117 +102,35 @@ fun QuickSettingsDrawerPanel(
             Column {
                 Text(
                     text = "Quick Settings",
-                    color = palette.chalk,
+                    color = ChalkColors.Chalk,
                     fontFamily = ChalkFonts.Title,
-                    fontSize = 28.sp,
-                    lineHeight = 30.sp
+                    fontSize = 26.sp,
+                    lineHeight = 28.sp
                 )
-                ChalkUnderline(color = palette.yellow, width = 62.dp, height = 2.5.dp)
+                ChalkUnderline(width = 56.dp, height = 2.5.dp)
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "ChalkTV v$currentVersionName  ·  Hisense QD6",
-                    color = palette.chalkMuted,
+                    text = "ChalkTV v$currentVersionName",
+                    color = ChalkColors.ChalkMuted,
                     fontFamily = ChalkFonts.Body,
                     fontSize = 11.sp
                 )
             }
             Box(
                 modifier = Modifier
-                    .size(36.dp)
+                    .size(34.dp)
                     .focusRequester(closeFocus)
-                    .tvChalkFocusable(
+                    .tvFastFocusable(
                         isCircle = true,
-                        focusedScale = 1.1f,
-                        focusedLiftDp = 1.dp,
-                        focusedBg = palette.chalk.copy(alpha = 0.22f),
-                        unfocusedBg = palette.chalk.copy(alpha = 0.10f),
+                        focusedScale = 1.08f,
+                        focusedBg = Color(0x30E6ECFB),
+                        unfocusedBg = ChalkColors.TileBg,
                         onClick = onClose
                     ),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(Icons.Rounded.Close, contentDescription = "Close", tint = palette.chalk, modifier = Modifier.size(18.dp))
+                Icon(Icons.Rounded.Close, contentDescription = "Close", tint = ChalkColors.Chalk, modifier = Modifier.size(18.dp))
             }
-        }
-
-        // All 16 Authentic Chalked Themes + OLED Black
-        DrawerSection("CHALKED THEMES (16)") {
-            DrawerToggleRow(
-                title = "OLED True Black",
-                subtitle = "Pure #000000 canvas on dark themes",
-                checked = prefs.oledBlack,
-                onToggle = onToggleOledBlack
-            )
-            Spacer(modifier = Modifier.height(10.dp))
-            ChalkThemeGroup.entries.forEach { group ->
-                val groupThemes = CHALK_THEMES.filter { it.group == group }
-                if (groupThemes.isNotEmpty()) {
-                    Text(
-                        text = group.label.uppercase(),
-                        color = palette.chalkMuted.copy(alpha = 0.72f),
-                        fontFamily = ChalkFonts.Body,
-                        fontSize = 10.sp,
-                        letterSpacing = 1.1.sp
-                    )
-                    Spacer(modifier = Modifier.height(5.dp))
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(7.dp),
-                        verticalArrangement = Arrangement.spacedBy(7.dp)
-                    ) {
-                        groupThemes.forEach { spec ->
-                            ThemeSwatchChip(
-                                spec = spec,
-                                selected = spec.id == prefs.chalkThemeId,
-                                onClick = { onSelectChalkTheme(spec.id) }
-                            )
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(8.dp))
-                }
-            }
-        }
-
-        // Backdrop Scene & Dock Style
-        DrawerSection("BACKDROP & DOCK") {
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                BackdropTheme.ALL.forEach { theme ->
-                    DrawerChip(
-                        label = theme.name,
-                        selected = theme.id == prefs.backdropThemeId,
-                        onClick = { onSelectBackdropTheme(theme.id) }
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.height(10.dp))
-            Text(
-                text = "DOCK STYLE",
-                color = palette.chalkMuted.copy(alpha = 0.72f),
-                fontFamily = ChalkFonts.Body,
-                fontSize = 10.sp,
-                letterSpacing = 1.2.sp
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                val activeStyle = DockStyle.fromId(prefs.dockStyle)
-                DockStyle.entries.forEach { style ->
-                    DrawerChip(
-                        label = style.label,
-                        selected = style == activeStyle,
-                        onClick = { onSelectDockStyle(style) }
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.height(10.dp))
-            DrawerToggleRow("Adaptive App Tint", "Subtle radial glow matching focused app", prefs.adaptiveAppTint, onToggleAdaptiveTint)
-            Spacer(modifier = Modifier.height(6.dp))
-            DrawerToggleRow("24-Hour Clock", "Show 20:45 instead of 8:45 PM", prefs.use24HourClock, onToggle24h)
-            Spacer(modifier = Modifier.height(6.dp))
-            DrawerToggleRow("Top Bar Wordmark", "Show ChalkTV title in top bar", prefs.showBrandWordmark, onToggleWordmark)
         }
 
         // TV Controls
@@ -264,42 +152,27 @@ fun QuickSettingsDrawerPanel(
             }
         }
 
-        // Dynamic HDMI Inputs
-        if (hdmiInputs.isNotEmpty()) {
-            DrawerSection("INPUTS") {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    hdmiInputs.forEach { input ->
-                        Row(
-                            modifier = Modifier
-                                .tvChalkFocusable(
-                                    cornerRadius = 12.dp,
-                                    focusedScale = 1.05f,
-                                    focusedBg = palette.chalk.copy(alpha = 0.16f),
-                                    unfocusedBg = palette.bg.copy(alpha = 0.55f),
-                                    onClick = { onLaunchInput(input) }
-                                )
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Icon(Icons.AutoMirrored.Rounded.Input, contentDescription = null, tint = palette.blue, modifier = Modifier.size(14.dp))
-                            Text(
-                                text = "${input.typeLabel} · ${input.label}",
-                                color = palette.chalk,
-                                fontFamily = ChalkFonts.Body,
-                                fontSize = 12.sp
-                            )
-                        }
-                    }
+        // Dock & Clock
+        DrawerSection("DOCK & CLOCK") {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                val activeStyle = DockStyle.fromId(prefs.dockStyle)
+                DockStyle.entries.forEach { style ->
+                    DrawerChip(
+                        label = style.label,
+                        selected = style == activeStyle,
+                        onClick = { onSelectDockStyle(style) }
+                    )
                 }
             }
+            Spacer(modifier = Modifier.height(8.dp))
+            DrawerToggleRow("24-Hour Clock", "Show 20:45 instead of 8:45 PM", prefs.use24HourClock, onToggle24h)
         }
 
         // App Updates (OTA)
-        DrawerSection("APP UPDATES (OTA)") {
+        DrawerSection("APP UPDATES") {
             val statusText = when (updateState) {
                 is UpdateState.Idle -> "Installed: v$currentVersionName"
                 is UpdateState.Checking -> "Checking for updates…"
@@ -312,9 +185,9 @@ fun QuickSettingsDrawerPanel(
             Text(
                 text = statusText,
                 color = when (updateState) {
-                    is UpdateState.Available -> palette.yellow
-                    is UpdateState.Error -> palette.pink
-                    else -> palette.chalk
+                    is UpdateState.Available -> ChalkColors.Accent
+                    is UpdateState.Error -> ChalkColors.Danger
+                    else -> ChalkColors.Chalk
                 },
                 fontFamily = ChalkFonts.Body,
                 fontSize = 13.sp
@@ -323,51 +196,41 @@ fun QuickSettingsDrawerPanel(
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = updateState.info.notes,
-                    color = palette.chalkMuted,
+                    color = ChalkColors.ChalkMuted,
                     fontFamily = ChalkFonts.Body,
                     fontSize = 11.sp,
                     lineHeight = 15.sp
                 )
             }
             if (updateState is UpdateState.Downloading) {
-                val animatedProgress by animateFloatAsState(
-                    targetValue = updateState.progress.coerceIn(0.03f, 1f),
-                    animationSpec = tween(220, easing = FastOutSlowInEasing),
-                    label = "otaProgress"
-                )
                 Spacer(modifier = Modifier.height(8.dp))
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(5.dp)
                         .clip(CircleShape)
-                        .background(palette.chalk.copy(alpha = 0.22f))
+                        .background(Color(0x33E6ECFB))
                 ) {
                     Box(
                         modifier = Modifier
-                            .fillMaxWidth(animatedProgress)
+                            .fillMaxWidth(updateState.progress.coerceIn(0.03f, 1f))
                             .height(5.dp)
                             .clip(CircleShape)
-                            .background(palette.yellow)
+                            .background(ChalkColors.Accent)
                     )
                 }
             }
             Spacer(modifier = Modifier.height(8.dp))
             DrawerToggleRow(
                 "Auto-Check Updates",
-                "Check GitHub on launch and every 6 hours",
+                "Check on launch and every 6 hours",
                 prefs.autoCheckUpdates,
                 onToggleAutoUpdates
             )
             Spacer(modifier = Modifier.height(8.dp))
             when (updateState) {
                 is UpdateState.Available -> {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        DrawerButton("Download & Install v${updateState.info.versionName}", Modifier.weight(1f), highlight = true, onClick = onInstallUpdate)
-                    }
+                    DrawerButton("Download & Install v${updateState.info.versionName}", Modifier.fillMaxWidth(), highlight = true, onClick = onInstallUpdate)
                 }
                 is UpdateState.NeedsPermission -> {
                     Row(
@@ -380,12 +243,7 @@ fun QuickSettingsDrawerPanel(
                 }
                 is UpdateState.Checking, is UpdateState.Downloading -> Unit
                 else -> {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        DrawerButton("Check for Updates", Modifier.weight(1f), onClick = onCheckUpdates)
-                    }
+                    DrawerButton("Check for Updates", Modifier.fillMaxWidth(), onClick = onCheckUpdates)
                 }
             }
         }
@@ -402,16 +260,16 @@ fun QuickSettingsDrawerPanel(
                         .clip(CircleShape)
                         .background(
                             if (accessibilityEnabled && prefs.homeOverrideEnabled) Color(0xFF4ADE80)
-                            else palette.yellow
+                            else ChalkColors.Accent
                         )
                 )
                 Text(
                     text = when {
-                        accessibilityEnabled && prefs.homeOverrideEnabled -> "Accessibility Override Active"
-                        accessibilityEnabled && !prefs.homeOverrideEnabled -> "Accessibility Service Paused"
-                        else -> "Accessibility Service Not Enabled"
+                        accessibilityEnabled && prefs.homeOverrideEnabled -> "Override Active"
+                        accessibilityEnabled && !prefs.homeOverrideEnabled -> "Override Paused"
+                        else -> "Accessibility Not Enabled"
                     },
-                    color = palette.chalk,
+                    color = ChalkColors.Chalk,
                     fontFamily = ChalkFonts.Body,
                     fontSize = 12.sp
                 )
@@ -430,30 +288,6 @@ fun QuickSettingsDrawerPanel(
             ) {
                 DrawerButton("Accessibility", Modifier.weight(1f), onClick = onOpenAccessibility)
                 DrawerButton("Stock Google TV", Modifier.weight(1f), onClick = onOpenStockGoogleTv)
-            }
-        }
-
-        // Ambient Mode
-        DrawerSection("AMBIENT MODE") {
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                listOf(0 to "Off", 2 to "2m", 5 to "5m", 10 to "10m", 15 to "15m").forEach { (mins, label) ->
-                    DrawerChip(
-                        label = label,
-                        selected = prefs.ambientTimeoutMinutes == mins,
-                        onClick = { onSelectAmbientTimeout(mins) }
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.height(8.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                DrawerButton("Start Ambient Now", Modifier.weight(1f), onClick = onStartAmbient)
-                DrawerButton("System Dream", Modifier.weight(1f), onClick = onOpenScreensaverSettings)
             }
         }
 
@@ -479,58 +313,16 @@ fun QuickSettingsDrawerPanel(
 
 @Composable
 private fun DrawerSection(title: String, content: @Composable () -> Unit) {
-    val palette = LocalChalkPalette.current
     Column {
         Text(
             text = title,
-            color = palette.chalkMuted,
+            color = ChalkColors.ChalkMuted,
             fontFamily = ChalkFonts.Body,
             fontSize = 11.sp,
-            fontWeight = FontWeight.Normal,
-            letterSpacing = 1.3.sp
+            letterSpacing = 1.2.sp
         )
         Spacer(modifier = Modifier.height(8.dp))
         content()
-    }
-}
-
-@Composable
-private fun ThemeSwatchChip(
-    spec: ChalkThemeSpec,
-    selected: Boolean,
-    onClick: () -> Unit
-) {
-    val palette = LocalChalkPalette.current
-    Row(
-        modifier = Modifier
-            .tvChalkFocusable(
-                cornerRadius = 999.dp,
-                focusedScale = 1.06f,
-                focusedLiftDp = 1.dp,
-                focusedBg = if (selected) palette.chalk else palette.chalk.copy(alpha = 0.16f),
-                unfocusedBg = if (selected) palette.chalk else palette.bg.copy(alpha = 0.55f),
-                unfocusedBorder = if (selected) palette.chalk else palette.border,
-                focusedBorder = palette.yellow,
-                dashed = !selected,
-                onClick = onClick
-            )
-            .padding(horizontal = 10.dp, vertical = 5.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .size(12.dp)
-                .clip(CircleShape)
-                .background(Color(spec.bgHex))
-                .border(1.5.dp, Color(spec.yellowHex), CircleShape)
-        )
-        Text(
-            text = spec.name,
-            color = if (selected) palette.bg else palette.chalk,
-            fontFamily = ChalkFonts.Body,
-            fontSize = 11.sp
-        )
     }
 }
 
@@ -541,47 +333,42 @@ private fun QuickActionTile(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val palette = LocalChalkPalette.current
     Row(
         modifier = modifier
-            .tvChalkFocusable(
+            .tvFastFocusable(
                 cornerRadius = 12.dp,
                 focusedScale = 1.04f,
-                focusedLiftDp = 1.dp,
-                focusedBg = palette.chalk.copy(alpha = 0.16f),
-                unfocusedBg = palette.bg.copy(alpha = 0.55f),
+                focusedBg = Color(0x28E6ECFB),
+                unfocusedBg = ChalkColors.TileBg,
                 onClick = onClick
             )
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Icon(icon, contentDescription = null, tint = palette.chalk, modifier = Modifier.size(16.dp))
-        Text(label, color = palette.chalk, fontFamily = ChalkFonts.Body, fontSize = 13.sp)
+        Icon(icon, contentDescription = null, tint = ChalkColors.Chalk, modifier = Modifier.size(16.dp))
+        Text(label, color = ChalkColors.Chalk, fontFamily = ChalkFonts.Body, fontSize = 13.sp)
     }
 }
 
 @Composable
 private fun DrawerChip(label: String, selected: Boolean, onClick: () -> Unit) {
-    val palette = LocalChalkPalette.current
     Box(
         modifier = Modifier
-            .tvChalkFocusable(
+            .tvFastFocusable(
                 cornerRadius = 999.dp,
-                focusedScale = 1.06f,
-                focusedLiftDp = 1.dp,
-                focusedBg = if (selected) palette.chalk else palette.chalk.copy(alpha = 0.16f),
-                unfocusedBg = if (selected) palette.chalk else palette.bg.copy(alpha = 0.55f),
-                unfocusedBorder = if (selected) palette.chalk else palette.border,
-                focusedBorder = palette.yellow,
-                dashed = !selected,
+                focusedScale = 1.04f,
+                focusedBg = if (selected) ChalkColors.Chalk else Color(0x28E6ECFB),
+                unfocusedBg = if (selected) ChalkColors.Chalk else ChalkColors.TileBg,
+                unfocusedBorder = if (selected) Color.Transparent else ChalkColors.Border,
+                focusedBorder = ChalkColors.Accent,
                 onClick = onClick
             )
             .padding(horizontal = 12.dp, vertical = 6.dp)
     ) {
         Text(
             text = label,
-            color = if (selected) palette.bg else palette.chalk,
+            color = if (selected) ChalkColors.Bg else ChalkColors.Chalk,
             fontFamily = ChalkFonts.Body,
             fontSize = 12.sp
         )
@@ -595,26 +382,14 @@ private fun DrawerToggleRow(
     checked: Boolean,
     onToggle: (Boolean) -> Unit
 ) {
-    val palette = LocalChalkPalette.current
-    val trackColor by animateColorAsState(
-        targetValue = if (checked) palette.yellow else palette.chalk.copy(alpha = 0.24f),
-        animationSpec = tween(220, easing = FastOutSlowInEasing),
-        label = "toggleTrack"
-    )
-    val knobOffset by animateDpAsState(
-        targetValue = if (checked) 16.dp else 0.dp,
-        animationSpec = spring(dampingRatio = 0.72f, stiffness = 420f),
-        label = "toggleKnob"
-    )
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .tvChalkFocusable(
+            .tvFastFocusable(
                 cornerRadius = 12.dp,
                 focusedScale = 1.02f,
-                focusedLiftDp = 1.dp,
-                focusedBg = palette.chalk.copy(alpha = 0.12f),
-                unfocusedBg = palette.bg.copy(alpha = 0.45f),
+                focusedBg = Color(0x22E6ECFB),
+                unfocusedBg = ChalkColors.TileBg,
                 onClick = { onToggle(!checked) }
             )
             .padding(horizontal = 12.dp, vertical = 9.dp),
@@ -622,24 +397,23 @@ private fun DrawerToggleRow(
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
-            Text(title, color = palette.chalk, fontFamily = ChalkFonts.Body, fontSize = 13.sp)
-            Text(subtitle, color = palette.chalkMuted, fontFamily = ChalkFonts.Body, fontSize = 10.sp)
+            Text(title, color = ChalkColors.Chalk, fontFamily = ChalkFonts.Body, fontSize = 13.sp)
+            Text(subtitle, color = ChalkColors.ChalkMuted, fontFamily = ChalkFonts.Body, fontSize = 10.sp)
         }
         Box(
             modifier = Modifier
-                .width(36.dp)
-                .height(20.dp)
+                .width(34.dp)
+                .height(18.dp)
                 .clip(CircleShape)
-                .background(trackColor)
-                .padding(3.dp),
-            contentAlignment = Alignment.CenterStart
+                .background(if (checked) ChalkColors.Accent else Color(0x33E6ECFB))
+                .padding(2.dp),
+            contentAlignment = if (checked) Alignment.CenterEnd else Alignment.CenterStart
         ) {
             Box(
                 modifier = Modifier
-                    .offset(x = knobOffset)
                     .size(14.dp)
                     .clip(CircleShape)
-                    .background(palette.bg)
+                    .background(if (checked) ChalkColors.Bg else ChalkColors.Chalk)
             )
         }
     }
@@ -652,17 +426,15 @@ private fun DrawerButton(
     highlight: Boolean = false,
     onClick: () -> Unit
 ) {
-    val palette = LocalChalkPalette.current
     Box(
         modifier = modifier
-            .tvChalkFocusable(
+            .tvFastFocusable(
                 cornerRadius = 12.dp,
-                focusedScale = 1.04f,
-                focusedLiftDp = 1.dp,
-                focusedBg = if (highlight) palette.yellow else palette.chalk.copy(alpha = 0.22f),
-                unfocusedBg = if (highlight) palette.yellow.copy(alpha = 0.88f) else palette.bg.copy(alpha = 0.55f),
-                unfocusedBorder = if (highlight) Color.Transparent else palette.border,
-                dashed = !highlight,
+                focusedScale = 1.03f,
+                focusedBg = if (highlight) ChalkColors.Chalk else Color(0x30E6ECFB),
+                unfocusedBg = if (highlight) ChalkColors.Accent else ChalkColors.TileBg,
+                unfocusedBorder = if (highlight) Color.Transparent else ChalkColors.Border,
+                focusedBorder = if (highlight) ChalkColors.Accent else ChalkColors.Accent,
                 onClick = onClick
             )
             .padding(vertical = 9.dp, horizontal = 8.dp),
@@ -670,7 +442,7 @@ private fun DrawerButton(
     ) {
         Text(
             text = label,
-            color = if (highlight) palette.bg else palette.chalk,
+            color = if (highlight) ChalkColors.Bg else ChalkColors.Chalk,
             fontFamily = ChalkFonts.Body,
             fontSize = 12.sp
         )

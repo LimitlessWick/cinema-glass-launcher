@@ -1,6 +1,7 @@
 package com.cinemaglass.launcher.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,17 +31,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cinemaglass.launcher.model.TvInputItem
-import com.cinemaglass.launcher.ui.theme.ChalkBadge
+import com.cinemaglass.launcher.ui.theme.ChalkColors
 import com.cinemaglass.launcher.ui.theme.ChalkFonts
 import com.cinemaglass.launcher.ui.theme.ChalkUnderline
-import com.cinemaglass.launcher.ui.theme.LocalChalkPalette
-import com.cinemaglass.launcher.ui.theme.dashedChalkBorder
-import com.cinemaglass.launcher.ui.theme.tvChalkFocusable
+import com.cinemaglass.launcher.ui.theme.tvFastFocusable
 
 @Composable
 fun InputsView(
@@ -52,36 +52,25 @@ fun InputsView(
     onOpenTvSettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val palette = LocalChalkPalette.current
+    val panelShape = RoundedCornerShape(22.dp)
     Column(
         modifier = modifier
             .fillMaxSize()
-            .clip(RoundedCornerShape(24.dp))
-            .background(palette.panel.copy(alpha = if (palette.isLight) 0.90f else 0.84f))
-            .dashedChalkBorder(
-                color = palette.border,
-                cornerRadius = 24.dp,
-                strokeWidth = 1.5.dp
-            )
-            .padding(horizontal = 26.dp, vertical = 20.dp),
+            .clip(panelShape)
+            .background(ChalkColors.Panel, panelShape)
+            .border(1.dp, ChalkColors.Border, panelShape)
+            .padding(horizontal = 24.dp, vertical = 18.dp),
         verticalArrangement = Arrangement.SpaceBetween
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Text(
-                    text = "Inputs & TV",
-                    color = palette.chalk,
-                    fontFamily = ChalkFonts.Title,
-                    fontSize = 30.sp,
-                    lineHeight = 32.sp
-                )
-                ChalkBadge(text = "HISENSE 75\" QD6", accentColor = palette.blue)
-            }
-            Spacer(modifier = Modifier.height(3.dp))
-            ChalkUnderline(color = palette.yellow, width = 62.dp, height = 2.5.dp)
+            Text(
+                text = "Inputs",
+                color = ChalkColors.Chalk,
+                fontFamily = ChalkFonts.Title,
+                fontSize = 30.sp,
+                lineHeight = 32.sp
+            )
+            ChalkUnderline(width = 52.dp, height = 2.5.dp)
             Spacer(modifier = Modifier.height(16.dp))
 
             if (inputs.isEmpty()) {
@@ -89,13 +78,9 @@ fun InputsView(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f)
-                        .clip(RoundedCornerShape(18.dp))
-                        .background(palette.bg.copy(alpha = 0.45f))
-                        .dashedChalkBorder(
-                            color = palette.border.copy(alpha = 0.7f),
-                            cornerRadius = 18.dp,
-                            strokeWidth = 1.dp
-                        )
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(ChalkColors.TileBg)
+                        .border(1.dp, ChalkColors.Border, RoundedCornerShape(16.dp))
                         .padding(24.dp),
                     contentAlignment = Alignment.Center
                 ) {
@@ -103,22 +88,15 @@ fun InputsView(
                         Icon(
                             imageVector = Icons.Rounded.SettingsInputHdmi,
                             contentDescription = null,
-                            tint = palette.chalkMuted,
+                            tint = ChalkColors.ChalkMuted,
                             modifier = Modifier.size(38.dp)
                         )
                         Spacer(modifier = Modifier.height(10.dp))
                         Text(
-                            text = "No passthrough HDMI or AV inputs reported",
-                            color = palette.chalk,
+                            text = "No passthrough inputs reported",
+                            color = ChalkColors.Chalk,
                             fontFamily = ChalkFonts.Title,
                             fontSize = 22.sp
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = "Connect a device or switch sources via your Hisense Input key or TV Settings below.",
-                            color = palette.chalkMuted,
-                            fontFamily = ChalkFonts.Body,
-                            fontSize = 13.sp
                         )
                     }
                 }
@@ -131,12 +109,6 @@ fun InputsView(
                     modifier = Modifier.weight(1f)
                 ) {
                     items(inputs, key = { it.id }) { input ->
-                        val accent = when (input.typeLabel) {
-                            "HDMI" -> palette.blue
-                            "AV" -> palette.yellow
-                            "TUNER" -> palette.pink
-                            else -> palette.chalk
-                        }
                         val icon = when (input.typeLabel) {
                             "HDMI" -> Icons.Rounded.SettingsInputHdmi
                             "TUNER" -> Icons.Rounded.Tv
@@ -144,42 +116,33 @@ fun InputsView(
                         }
                         Column(
                             modifier = Modifier
-                                .animateItem()
                                 .fillMaxWidth()
-                                .tvChalkFocusable(
-                                    cornerRadius = 16.dp,
+                                .tvFastFocusable(
+                                    cornerRadius = 14.dp,
                                     focusedScale = 1.05f,
-                                    focusedLiftDp = 3.dp,
-                                    focusedBg = palette.chalk.copy(alpha = 0.14f),
-                                    unfocusedBg = palette.bg.copy(alpha = 0.72f),
-                                    unfocusedBorder = palette.border,
-                                    focusedBorder = palette.yellow,
+                                    focusedBg = Color(0x28E6ECFB),
+                                    unfocusedBg = ChalkColors.TileBg,
+                                    focusedBorder = ChalkColors.Accent,
                                     onClick = { onLaunchInput(input) }
                                 )
                                 .padding(horizontal = 18.dp, vertical = 18.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(26.dp))
-                                ChalkBadge(text = input.typeLabel, accentColor = accent)
+                                Icon(icon, contentDescription = null, tint = ChalkColors.AccentBlue, modifier = Modifier.size(24.dp))
+                                Text(input.typeLabel, color = ChalkColors.ChalkMuted, fontFamily = ChalkFonts.Body, fontSize = 11.sp)
                             }
                             Text(
                                 text = input.label,
-                                color = palette.chalk,
+                                color = ChalkColors.Chalk,
                                 fontFamily = ChalkFonts.Title,
                                 fontSize = 24.sp,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = "Press OK to switch",
-                                color = palette.chalkMuted,
-                                fontFamily = ChalkFonts.Body,
-                                fontSize = 12.sp
                             )
                         }
                     }
@@ -188,70 +151,47 @@ fun InputsView(
         }
 
         Spacer(modifier = Modifier.height(14.dp))
-        Text(
-            text = "DISPLAY, AUDIO & HARDWARE SHORTCUTS",
-            color = palette.chalkMuted,
-            fontFamily = ChalkFonts.Body,
-            fontSize = 11.sp,
-            letterSpacing = 1.2.sp
-        )
-        Spacer(modifier = Modifier.height(8.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            HardwareShortcutCard("Picture & Display", "QD6 Dolby Vision & brightness", Icons.Rounded.DisplaySettings, palette.yellow, onOpenDisplay, Modifier.weight(1f))
-            HardwareShortcutCard("Bluetooth Audio", "Headphones, remotes & speakers", Icons.Rounded.Bluetooth, palette.blue, onOpenBluetooth, Modifier.weight(1f))
-            HardwareShortcutCard("Network & Wi-Fi", "Cast, AirPlay & connectivity", Icons.Rounded.Wifi, palette.pink, onOpenWifi, Modifier.weight(1f))
-            HardwareShortcutCard("All TV Settings", "Full Google TV system panel", Icons.Rounded.Settings, palette.chalk, onOpenTvSettings, Modifier.weight(1f))
+            ShortcutCard("Picture", Icons.Rounded.DisplaySettings, onOpenDisplay, Modifier.weight(1f))
+            ShortcutCard("Bluetooth", Icons.Rounded.Bluetooth, onOpenBluetooth, Modifier.weight(1f))
+            ShortcutCard("Wi-Fi", Icons.Rounded.Wifi, onOpenWifi, Modifier.weight(1f))
+            ShortcutCard("TV Settings", Icons.Rounded.Settings, onOpenTvSettings, Modifier.weight(1f))
         }
     }
 }
 
 @Composable
-private fun HardwareShortcutCard(
+private fun ShortcutCard(
     title: String,
-    subtitle: String,
     icon: ImageVector,
-    accent: androidx.compose.ui.graphics.Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val palette = LocalChalkPalette.current
     Row(
         modifier = modifier
-            .tvChalkFocusable(
+            .tvFastFocusable(
                 cornerRadius = 14.dp,
                 focusedScale = 1.04f,
-                focusedLiftDp = 2.dp,
-                focusedBg = palette.chalk.copy(alpha = 0.14f),
-                unfocusedBg = palette.bg.copy(alpha = 0.60f),
-                unfocusedBorder = palette.border,
-                focusedBorder = palette.yellow,
+                focusedBg = Color(0x28E6ECFB),
+                unfocusedBg = ChalkColors.TileBg,
+                focusedBorder = ChalkColors.Accent,
                 onClick = onClick
             )
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .padding(horizontal = 14.dp, vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(20.dp))
-        Column {
-            Text(
-                text = title,
-                color = palette.chalk,
-                fontFamily = ChalkFonts.Body,
-                fontSize = 14.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = subtitle,
-                color = palette.chalkMuted,
-                fontFamily = ChalkFonts.Body,
-                fontSize = 10.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
+        Icon(icon, contentDescription = null, tint = ChalkColors.Chalk, modifier = Modifier.size(20.dp))
+        Text(
+            text = title,
+            color = ChalkColors.Chalk,
+            fontFamily = ChalkFonts.Body,
+            fontSize = 14.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
