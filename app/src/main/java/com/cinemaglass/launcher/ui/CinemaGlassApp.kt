@@ -311,12 +311,7 @@ fun CinemaGlassApp(
                         .fillMaxSize()
                         .background(GlassColors.Scrim)
                         .pointerInput(Unit) { detectTapGestures { viewModel.toggleSearch(false) } }
-                        .padding(top = 60.dp)
-                        .focusProperties {
-                            canFocus = false
-                            exit = { if (hasOverlay) FocusRequester.Cancel else FocusRequester.Default }
-                        }
-                        .focusTarget(),
+                        .padding(top = 60.dp),
                     contentAlignment = Alignment.TopCenter
                 ) {
                     SearchOverlayCard(
@@ -342,12 +337,7 @@ fun CinemaGlassApp(
                     modifier = Modifier
                         .fillMaxSize()
                         .background(GlassColors.Scrim)
-                        .pointerInput(Unit) { detectTapGestures { viewModel.toggleSettings(false) } }
-                        .focusProperties {
-                            canFocus = false
-                            exit = { if (hasOverlay) FocusRequester.Cancel else FocusRequester.Default }
-                        }
-                        .focusTarget(),
+                        .pointerInput(Unit) { detectTapGestures { viewModel.toggleSettings(false) } },
                     contentAlignment = Alignment.CenterEnd
                 ) {
                     QuickSettingsDrawerPanel(
@@ -412,12 +402,7 @@ fun CinemaGlassApp(
                         modifier = Modifier
                             .fillMaxSize()
                             .background(GlassColors.Scrim)
-                            .pointerInput(Unit) { detectTapGestures { viewModel.dismissOverlays() } }
-                            .focusProperties {
-                                canFocus = false
-                                exit = { if (hasOverlay) FocusRequester.Cancel else FocusRequester.Default }
-                            }
-                            .focusTarget(),
+                            .pointerInput(Unit) { detectTapGestures { viewModel.dismissOverlays() } },
                         contentAlignment = Alignment.Center
                     ) {
                         AppOptionsCard(
@@ -446,12 +431,7 @@ fun CinemaGlassApp(
                         modifier = Modifier
                             .fillMaxSize()
                             .background(GlassColors.Scrim)
-                            .pointerInput(Unit) { detectTapGestures { viewModel.dismissOverlays() } }
-                            .focusProperties {
-                                canFocus = false
-                                exit = { if (hasOverlay) FocusRequester.Cancel else FocusRequester.Default }
-                            }
-                            .focusTarget(),
+                            .pointerInput(Unit) { detectTapGestures { viewModel.dismissOverlays() } },
                         contentAlignment = Alignment.Center
                     ) {
                         WatchNextDetailsCard(

@@ -68,7 +68,7 @@ data class LauncherUiState(
     val ambientScreensaverActive: Boolean = false,
     val dockFocusRequestTick: Long = 0L,
     val toastMessage: String? = null,
-    val currentVersionName: String = "3.2.0",
+    val currentVersionName: String = "3.2.1",
     val updateState: UpdateState = UpdateState.Idle
 ) {
     val activeDockStyle: DockStyle
@@ -385,7 +385,11 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 }
             }.onFailure { err ->
                 if (manual) {
-                    val msg = err.message ?: "Network error"
+                    val msg = if (err is kotlinx.coroutines.TimeoutCancellationException) {
+                        "Timed out"
+                    } else {
+                        err.message ?: "Network error"
+                    }
                     _uiState.update { it.copy(updateState = UpdateState.Error(msg)) }
                     showToast("Update check failed: $msg")
                 }

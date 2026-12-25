@@ -581,7 +581,20 @@ fun QuickSettingsDrawerPanel(
                         GlassActionButton("Retry Install", Modifier.weight(1f), onClick = onInstallUpdate)
                     }
                 }
-                is UpdateState.Checking, is UpdateState.Downloading -> Unit
+                is UpdateState.Checking -> {
+                    GlassActionButton(
+                        label = "Checking…",
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = {}
+                    )
+                }
+                is UpdateState.Downloading -> {
+                    GlassActionButton(
+                        label = "Downloading… ${(updateState.progress * 100).toInt()}%",
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = {}
+                    )
+                }
                 else -> {
                     GlassActionButton("Check for Updates", Modifier.fillMaxWidth(), onClick = onCheckUpdates)
                 }

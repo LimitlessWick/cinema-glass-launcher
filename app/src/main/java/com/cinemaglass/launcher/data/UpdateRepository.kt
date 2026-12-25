@@ -9,6 +9,7 @@ import androidx.core.content.pm.PackageInfoCompat
 import com.cinemaglass.launcher.model.UpdateInfo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
@@ -24,7 +25,7 @@ class UpdateRepository(private val context: Context) {
 
     fun currentVersionName(): String = runCatching {
         context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
-    }.getOrDefault("3.2.0")
+    }.getOrDefault("3.2.1")
 
     fun canInstallPackages(): Boolean = runCatching {
         context.packageManager.canRequestPackageInstalls()
@@ -52,21 +53,23 @@ class UpdateRepository(private val context: Context) {
 
     suspend fun checkForUpdate(): Result<UpdateInfo?> = withContext(Dispatchers.IO) {
         runCatching {
-            val conn = (URL(MANIFEST_URL).openConnection() as HttpURLConnection).apply {
-                connectTimeout = 10_000
-                readTimeout = 10_000
-                instanceFollowRedirects = true
-                useCaches = false
-                setRequestProperty("Cache-Control", "no-cache")
-            }
-            try {
-                if (conn.responseCode !in 200..299) {
-                    error("HTTP ${conn.responseCode}")
+            withTimeout(8_000L) {
+                val conn = (URL(MANIFEST_URL).openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 6_000
+                    readTimeout = 6_000
+                    instanceFollowRedirects = true
+                    useCaches = false
+                    setRequestProperty("Cache-Control", "no-cache")
                 }
-                val body = conn.inputStream.bufferedReader().use { it.readText() }
-                parseUpdateInfo(body, currentVersionCode())
-            } finally {
-                conn.disconnect()
+                try {
+                    if (conn.responseCode !in 200..299) {
+                        error("HTTP ${conn.responseCode}")
+                    }
+                    val body = conn.inputStream.bufferedReader().use { it.readText() }
+                    parseUpdateInfo(body, currentVersionCode())
+                } finally {
+                    conn.disconnect()
+                }
             }
         }
     }
@@ -74,56 +77,59 @@ class UpdateRepository(private val context: Context) {
     suspend fun downloadApk(info: UpdateInfo, onProgress: (Float) -> Unit): Result<File> =
         withContext(Dispatchers.IO) {
             runCatching {
-                require(info.apkUrl.startsWith("https://")) { "Update URL must use HTTPS" }
-                val dir = File(context.cacheDir, "updates").apply { mkdirs() }
-                val outFile = File(dir, "cinema-glass-update.apk")
-                if (outFile.exists()) outFile.delete()
+                withTimeout(90_000L) {
+                    require(info.apkUrl.startsWith("https://")) { "Update URL must use HTTPS" }
+                    val dir = File(context.cacheDir, "updates").apply { mkdirs() }
+                    val outFile = File(dir, "cinema-glass-update.apk")
+                    if (outFile.exists()) outFile.delete()
 
-                val conn = (URL(info.apkUrl).openConnection() as HttpURLConnection).apply {
-                    connectTimeout = 15_000
-                    readTimeout = 30_000
-                    instanceFollowRedirects = true
-                    useCaches = false
-                }
-                try {
-                    if (conn.responseCode !in 200..299) {
-                        error("Download failed (HTTP ${conn.responseCode})")
+                    val conn = (URL(info.apkUrl).openConnection() as HttpURLConnection).apply {
+                        connectTimeout = 10_000
+                        readTimeout = 20_000
+                        instanceFollowRedirects = true
+                        useCaches = false
                     }
-                    val total = conn.contentLengthLong
-                    var downloaded = 0L
-                    var lastReported = -1
-                    conn.inputStream.use { input ->
-                        FileOutputStream(outFile).use { output ->
-                            val buf = ByteArray(16 * 1024)
-                            while (true) {
-                                val read = input.read(buf)
-                                if (read <= 0) break
-                                output.write(buf, 0, read)
-                                downloaded += read
-                                if (total > 0) {
-                                    val pct = ((downloaded * 100L) / total).toInt().coerceIn(0, 100)
-                                    if (pct != lastReported) {
-                                        lastReported = pct
-                                        onProgress(pct / 100f)
+                    try {
+                        if (conn.responseCode !in 200..299) {
+                            error("Download failed (HTTP ${conn.responseCode})")
+                        }
+                        val total = conn.contentLengthLong
+                        var downloaded = 0L
+                        var lastReportedStep = -1
+                        conn.inputStream.use { input ->
+                            FileOutputStream(outFile).use { output ->
+                                val buf = ByteArray(16 * 1024)
+                                while (true) {
+                                    val read = input.read(buf)
+                                    if (read <= 0) break
+                                    output.write(buf, 0, read)
+                                    downloaded += read
+                                    if (total > 0) {
+                                        val pct = ((downloaded * 100L) / total).toInt().coerceIn(0, 100)
+                                        val step = pct / 5
+                                        if (step != lastReportedStep) {
+                                            lastReportedStep = step
+                                            onProgress(pct / 100f)
+                                        }
                                     }
                                 }
+                                output.flush()
                             }
-                            output.flush()
                         }
+                    } finally {
+                        conn.disconnect()
                     }
-                } finally {
-                    conn.disconnect()
-                }
 
-                // Verify downloaded file is a valid APK for this package
-                @Suppress("DEPRECATION")
-                val archive = context.packageManager.getPackageArchiveInfo(outFile.absolutePath, 0)
-                if (archive == null || archive.packageName != context.packageName) {
-                    outFile.delete()
-                    error("Downloaded file is not a valid Cinema Glass APK")
+                    // Verify downloaded file is a valid APK for this package
+                    @Suppress("DEPRECATION")
+                    val archive = context.packageManager.getPackageArchiveInfo(outFile.absolutePath, 0)
+                    if (archive == null || archive.packageName != context.packageName) {
+                        outFile.delete()
+                        error("Downloaded file is not a valid Cinema Glass APK")
+                    }
+                    onProgress(1f)
+                    outFile
                 }
-                onProgress(1f)
-                outFile
             }
         }
 
