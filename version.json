@@ -1,6 +1,6 @@
 {
-  "versionCode": 4,
-  "versionName": "2.1.0",
+  "versionCode": 5,
+  "versionName": "3.0.0",
   "apkUrl": "https://limitlesswick.github.io/cinema-glass-launcher/cg.apk",
-  "notes": "Fast-first cleanup: dramatically faster D-pad navigation, R8 optimization (13 MB -> 1.9 MB), single Midnight Chalk base theme, removed 4K/TV App/Pinned tags under selected app, and stripped extra bloat."
+  "notes": "Apple Liquid Glass redesign for Google TV: centered floating glass nav pill, clean Home spotlight with zero badges, specular focus rim, tvOS-style right-edge Control Center squircles, pre-vignetted Aerial twilight canvas, and fast-first 1.6 MB R8 performance."
 }
