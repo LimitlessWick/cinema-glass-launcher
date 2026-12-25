@@ -33,7 +33,9 @@ class PreferencesRepository(private val context: Context) {
             ambientTimeoutMinutes = p[KEY_AMBIENT_MINUTES] ?: 5,
             homeOverrideEnabled = p[KEY_HOME_OVERRIDE] ?: true,
             showBrandWordmark = p[KEY_SHOW_WORDMARK] ?: true,
-            dockSeeded = p[KEY_DOCK_SEEDED] ?: false
+            dockSeeded = p[KEY_DOCK_SEEDED] ?: false,
+            dockStyle = p[KEY_DOCK_STYLE] ?: "icons",
+            autoCheckUpdates = p[KEY_AUTO_UPDATES] ?: true
         )
     }
 
@@ -111,6 +113,18 @@ class PreferencesRepository(private val context: Context) {
         }
     }
 
+    suspend fun setDockStyle(styleId: String) {
+        context.cinemaGlassDataStore.edit { p ->
+            p[KEY_DOCK_STYLE] = styleId
+        }
+    }
+
+    suspend fun setAutoCheckUpdates(enabled: Boolean) {
+        context.cinemaGlassDataStore.edit { p ->
+            p[KEY_AUTO_UPDATES] = enabled
+        }
+    }
+
     fun setBypassStockUntil(epochMs: Long) {
         syncPrefs.edit().putLong(SYNC_KEY_BYPASS_UNTIL, epochMs).apply()
     }
@@ -133,6 +147,8 @@ class PreferencesRepository(private val context: Context) {
         private val KEY_HOME_OVERRIDE = booleanPreferencesKey("home_override_enabled")
         private val KEY_SHOW_WORDMARK = booleanPreferencesKey("show_brand_wordmark")
         private val KEY_DOCK_SEEDED = booleanPreferencesKey("dock_seeded")
+        private val KEY_DOCK_STYLE = stringPreferencesKey("dock_style")
+        private val KEY_AUTO_UPDATES = booleanPreferencesKey("auto_check_updates")
 
         /**
          * Pure helper: toggles [packageName] in the ordered dock list.

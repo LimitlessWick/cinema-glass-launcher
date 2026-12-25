@@ -1,9 +1,13 @@
 package com.cinemaglass.launcher
 
 import com.cinemaglass.launcher.data.PreferencesRepository
+import com.cinemaglass.launcher.data.UpdateRepository
+import com.cinemaglass.launcher.model.DockStyle
 import com.cinemaglass.launcher.model.WatchNextItem
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -24,10 +28,8 @@ class LauncherLogicTest {
         val start = listOf("a", "b", "c")
         assertEquals(listOf("b", "a", "c"), PreferencesRepository.reorderPinnedList(start, "b", -1))
         assertEquals(listOf("a", "c", "b"), PreferencesRepository.reorderPinnedList(start, "b", +1))
-        // Clamped at edges
         assertEquals(start, PreferencesRepository.reorderPinnedList(start, "a", -1))
         assertEquals(start, PreferencesRepository.reorderPinnedList(start, "c", +1))
-        // Missing item is no-op
         assertEquals(start, PreferencesRepository.reorderPinnedList(start, "z", +1))
     }
 
@@ -59,5 +61,37 @@ class LauncherLogicTest {
         assertEquals("1h 15m left", WatchNextItem.formatRemainingTime(15 * 60_000L, 90 * 60_000L))
         assertEquals("2h left", WatchNextItem.formatRemainingTime(0L + 1L, 120 * 60_000L + 1L))
         assertEquals("<1m left", WatchNextItem.formatRemainingTime(59_800L, 60_000L))
+    }
+
+    @Test
+    fun dockStyle_fromIdFallsBackToIcons() {
+        assertEquals(DockStyle.ICONS, DockStyle.fromId("icons"))
+        assertEquals(DockStyle.BANNERS, DockStyle.fromId("banners"))
+        assertEquals(DockStyle.ICONS, DockStyle.fromId("unknown"))
+        assertEquals(DockStyle.ICONS, DockStyle.fromId(null))
+    }
+
+    @Test
+    fun updateParser_acceptsOnlyNewerHttpsManifests() {
+        val newerJson = """
+            {"versionCode": 3, "versionName": "1.2.0", "apkUrl": "https://limitlesswick.github.io/cinema-glass-launcher/cg.apk", "notes": "New features"}
+        """.trimIndent()
+        val parsed = UpdateRepository.parseUpdateInfo(newerJson, currentVersionCode = 2L)
+        assertNotNull(parsed)
+        assertEquals(3, parsed?.versionCode)
+        assertEquals("1.2.0", parsed?.versionName)
+
+        // Equal or older returns null
+        assertNull(UpdateRepository.parseUpdateInfo(newerJson, currentVersionCode = 3L))
+        assertNull(UpdateRepository.parseUpdateInfo(newerJson, currentVersionCode = 4L))
+
+        // HTTP URL rejected
+        val httpJson = """
+            {"versionCode": 9, "versionName": "9.0.0", "apkUrl": "http://example.com/cg.apk", "notes": ""}
+        """.trimIndent()
+        assertNull(UpdateRepository.parseUpdateInfo(httpJson, currentVersionCode = 1L))
+
+        // Malformed JSON returns null
+        assertNull(UpdateRepository.parseUpdateInfo("{not valid json", currentVersionCode = 1L))
     }
 }

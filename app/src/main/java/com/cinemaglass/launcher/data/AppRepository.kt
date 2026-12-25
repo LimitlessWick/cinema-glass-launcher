@@ -5,11 +5,17 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.content.pm.ResolveInfo
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Rect
+import android.graphics.drawable.AdaptiveIconDrawable
+import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.provider.Settings
+import android.util.DisplayMetrics
 import androidx.core.content.ContextCompat
 import androidx.palette.graphics.Palette
 import com.cinemaglass.launcher.model.TvApp
@@ -21,9 +27,16 @@ import kotlinx.coroutines.withContext
 
 class AppRepository(private val context: Context) {
 
+    private data class CachedAppVisuals(
+        val squareIcon: Bitmap?,
+        val isFullBleedSquare: Boolean,
+        val tvBanner: Bitmap?,
+        val accentColor: Int
+    )
+
     private val pm: PackageManager = context.packageManager
     private val ownPackage = context.packageName
-    private val iconCache = mutableMapOf<String, Pair<Bitmap?, Int>>()
+    private val iconCache = mutableMapOf<String, CachedAppVisuals>()
 
     /**
      * Emits Unit whenever an app is installed, removed, or updated.
@@ -69,24 +82,125 @@ class AppRepository(private val context: Context) {
             val pkg = ri.activityInfo.packageName
             if (pkg == ownPackage || seen.containsKey(pkg)) continue
             val label = runCatching { ri.loadLabel(pm).toString() }.getOrDefault(pkg)
-            val (bitmap, accent) = iconCache.getOrPut(pkg) {
-                val drawable = runCatching {
-                    ri.activityInfo.loadBanner(pm) ?: ri.loadIcon(pm)
-                }.getOrNull() ?: runCatching { pm.getApplicationIcon(pkg) }.getOrNull()
-                val bmp = drawable?.let { renderBitmap(it) }
-                val tint = bmp?.let { extractAccentColor(it) } ?: DEFAULT_ACCENT
-                bmp to tint
+            val visuals = iconCache.getOrPut(pkg) {
+                loadHighResVisuals(pkg, ri)
             }
             seen[pkg] = TvApp(
                 packageName = pkg,
                 label = label,
                 isLeanback = pkg in leanbackPackages,
-                icon = bitmap,
-                accentColor = accent
+                squareIcon = visuals.squareIcon,
+                isFullBleedSquare = visuals.isFullBleedSquare,
+                tvBanner = visuals.tvBanner,
+                accentColor = visuals.accentColor
             )
         }
 
         seen.values.sortedWith(compareByDescending<TvApp> { it.isLeanback }.thenBy { it.label.lowercase() })
+    }
+
+    private fun loadHighResVisuals(pkg: String, ri: ResolveInfo): CachedAppVisuals {
+        val appRes = runCatching { pm.getResourcesForApplication(pkg) }.getOrNull()
+
+        // 1. Square icon at XXXHIGH density (384x384 target)
+        val iconResId = ri.activityInfo.icon.takeIf { it != 0 }
+            ?: ri.activityInfo.applicationInfo.icon
+        val rawIcon = loadHighDensityDrawable(appRes, iconResId)
+            ?: runCatching { ri.loadIcon(pm) }.getOrNull()
+            ?: runCatching { pm.getApplicationIcon(pkg) }.getOrNull()
+
+        val (squareIcon, isFullBleed) = rawIcon?.let { renderSquareIcon(it) } ?: (null to false)
+
+        // 2. Wide 16:9 TV banner at XXXHIGH density (640x360 target)
+        val bannerResId = ri.activityInfo.bannerResource.takeIf { it != 0 }
+            ?: ri.activityInfo.applicationInfo.banner
+        val rawBanner = loadHighDensityDrawable(appRes, bannerResId)
+            ?: runCatching { ri.activityInfo.loadBanner(pm) }.getOrNull()
+            ?: runCatching { pm.getApplicationBanner(pkg) }.getOrNull()
+
+        val tvBanner = rawBanner?.let { renderBannerBitmap(it) }
+
+        val paletteSource = squareIcon ?: tvBanner
+        val accent = paletteSource?.let { extractAccentColor(it) } ?: DEFAULT_ACCENT
+
+        return CachedAppVisuals(
+            squareIcon = squareIcon,
+            isFullBleedSquare = isFullBleed,
+            tvBanner = tvBanner,
+            accentColor = accent
+        )
+    }
+
+    private fun loadHighDensityDrawable(res: android.content.res.Resources?, resId: Int): Drawable? {
+        if (res == null || resId == 0) return null
+        return runCatching {
+            res.getDrawableForDensity(resId, DisplayMetrics.DENSITY_XXXHIGH, null)
+        }.getOrNull() ?: runCatching {
+            res.getDrawableForDensity(resId, DisplayMetrics.DENSITY_XXHIGH, null)
+        }.getOrNull()
+    }
+
+    private fun renderSquareIcon(drawable: Drawable): Pair<Bitmap?, Boolean> = runCatching {
+        val size = 384
+        if (drawable is AdaptiveIconDrawable) {
+            val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bmp)
+            val bg = drawable.background
+            val fg = drawable.foreground
+            val pad = (size * 0.16f).toInt()
+            bg?.let {
+                it.setBounds(-pad, -pad, size + pad, size + pad)
+                it.draw(canvas)
+            }
+            fg?.let {
+                it.setBounds(-pad, -pad, size + pad, size + pad)
+                it.draw(canvas)
+            }
+            bmp to (bg != null)
+        } else {
+            val bmp = renderAspectBitmap(drawable, maxW = 512, maxH = 512, vectorW = size, vectorH = size)
+            bmp to false
+        }
+    }.getOrDefault(null to false)
+
+    private fun renderBannerBitmap(drawable: Drawable): Bitmap? = runCatching {
+        renderAspectBitmap(drawable, maxW = 640, maxH = 360, vectorW = 640, vectorH = 360)
+    }.getOrNull()
+
+    private fun renderAspectBitmap(
+        drawable: Drawable,
+        maxW: Int,
+        maxH: Int,
+        vectorW: Int,
+        vectorH: Int
+    ): Bitmap {
+        if (drawable is BitmapDrawable && drawable.bitmap != null && !drawable.bitmap.isRecycled) {
+            val src = drawable.bitmap
+            val scale = minOf(maxW.toFloat() / src.width, maxH.toFloat() / src.height, 1f)
+            val outW = (src.width * scale).toInt().coerceAtLeast(1)
+            val outH = (src.height * scale).toInt().coerceAtLeast(1)
+            val bmp = Bitmap.createBitmap(outW, outH, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bmp)
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+            canvas.drawBitmap(src, null, Rect(0, 0, outW, outH), paint)
+            return bmp
+        }
+
+        val iw = drawable.intrinsicWidth
+        val ih = drawable.intrinsicHeight
+        val (outW, outH) = if (iw > 0 && ih > 0) {
+            val fitScale = minOf(vectorW.toFloat() / iw, vectorH.toFloat() / ih)
+            val w = (iw * fitScale).toInt().coerceAtLeast(1)
+            val h = (ih * fitScale).toInt().coerceAtLeast(1)
+            w to h
+        } else {
+            vectorW to vectorH
+        }
+        val bmp = Bitmap.createBitmap(outW, outH, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bmp)
+        drawable.setBounds(0, 0, outW, outH)
+        drawable.draw(canvas)
+        return bmp
     }
 
     fun pickDefaultDockPackages(apps: List<TvApp>, maxCount: Int = 7): List<String> {
@@ -139,21 +253,6 @@ class AppRepository(private val context: Context) {
     @Suppress("DEPRECATION")
     private fun safeQueryActivities(intent: Intent) =
         runCatching { pm.queryIntentActivities(intent, 0) }.getOrDefault(emptyList())
-
-    private fun renderBitmap(drawable: Drawable): Bitmap? = runCatching {
-        val targetW = 192
-        val targetH = 192
-        val w = drawable.intrinsicWidth.takeIf { it > 0 } ?: targetW
-        val h = drawable.intrinsicHeight.takeIf { it > 0 } ?: targetH
-        val scale = minOf(targetW.toFloat() / w, targetH.toFloat() / h, 1f)
-        val outW = (w * scale).toInt().coerceAtLeast(1)
-        val outH = (h * scale).toInt().coerceAtLeast(1)
-        val bmp = Bitmap.createBitmap(outW, outH, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bmp)
-        drawable.setBounds(0, 0, canvas.width, canvas.height)
-        drawable.draw(canvas)
-        bmp
-    }.getOrNull()
 
     private fun extractAccentColor(bitmap: Bitmap): Int = runCatching {
         val palette = Palette.from(bitmap).maximumColorCount(12).generate()

@@ -8,9 +8,38 @@ data class TvApp(
     val packageName: String,
     val label: String,
     val isLeanback: Boolean,
-    val icon: Bitmap?,
+    val squareIcon: Bitmap?,
+    val isFullBleedSquare: Boolean,
+    val tvBanner: Bitmap?,
     val accentColor: Int
 )
+
+enum class DockStyle(val id: String, val label: String) {
+    ICONS("icons", "Square Icons"),
+    BANNERS("banners", "Wide Banners");
+
+    companion object {
+        fun fromId(id: String?): DockStyle =
+            entries.firstOrNull { it.id == id } ?: ICONS
+    }
+}
+
+data class UpdateInfo(
+    val versionCode: Int,
+    val versionName: String,
+    val apkUrl: String,
+    val notes: String
+)
+
+sealed interface UpdateState {
+    data object Idle : UpdateState
+    data object Checking : UpdateState
+    data object UpToDate : UpdateState
+    data class Available(val info: UpdateInfo) : UpdateState
+    data class Downloading(val info: UpdateInfo, val progress: Float) : UpdateState
+    data class NeedsPermission(val info: UpdateInfo) : UpdateState
+    data class Error(val message: String) : UpdateState
+}
 
 data class WatchNextItem(
     val id: Long,
@@ -131,5 +160,7 @@ data class LauncherPrefs(
     val ambientTimeoutMinutes: Int = 5,
     val homeOverrideEnabled: Boolean = true,
     val showBrandWordmark: Boolean = true,
-    val dockSeeded: Boolean = false
+    val dockSeeded: Boolean = false,
+    val dockStyle: String = "icons",
+    val autoCheckUpdates: Boolean = true
 )

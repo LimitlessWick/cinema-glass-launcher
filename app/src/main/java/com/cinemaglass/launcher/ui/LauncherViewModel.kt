@@ -6,14 +6,17 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.cinemaglass.launcher.data.AppRepository
 import com.cinemaglass.launcher.data.PreferencesRepository
+import com.cinemaglass.launcher.data.UpdateRepository
 import com.cinemaglass.launcher.data.WatchNextRepository
 import com.cinemaglass.launcher.model.AppsFilter
 import com.cinemaglass.launcher.model.BackdropTheme
+import com.cinemaglass.launcher.model.DockStyle
 import com.cinemaglass.launcher.model.LauncherPrefs
 import com.cinemaglass.launcher.model.LauncherTab
 import com.cinemaglass.launcher.model.NetworkStatus
 import com.cinemaglass.launcher.model.TvApp
 import com.cinemaglass.launcher.model.TvInputItem
+import com.cinemaglass.launcher.model.UpdateState
 import com.cinemaglass.launcher.model.WatchNextItem
 import com.cinemaglass.launcher.model.WatchNextState
 import com.cinemaglass.launcher.system.SystemController
@@ -46,10 +49,15 @@ data class LauncherUiState(
     val ambientActive: Boolean = false,
     val appOptionsTarget: TvApp? = null,
     val detailsTarget: WatchNextItem? = null,
-    val toastMessage: String? = null
+    val toastMessage: String? = null,
+    val currentVersionName: String = "1.1.0",
+    val updateState: UpdateState = UpdateState.Idle
 ) {
     val activeTheme: BackdropTheme
         get() = BackdropTheme.byId(prefs.backdropThemeId)
+
+    val activeDockStyle: DockStyle
+        get() = DockStyle.fromId(prefs.dockStyle)
 
     val visibleApps: List<TvApp>
         get() = allApps.filterNot { it.packageName in prefs.hiddenPackages }
@@ -82,16 +90,24 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val prefsRepo = PreferencesRepository(application)
     private val appRepo = AppRepository(application)
     private val watchNextRepo = WatchNextRepository(application)
+    private val updateRepo = UpdateRepository(application)
     private val systemController = SystemController(application, prefsRepo)
 
-    private val _uiState = MutableStateFlow(LauncherUiState())
+    private val _uiState = MutableStateFlow(
+        LauncherUiState(currentVersionName = updateRepo.currentVersionName())
+    )
     val uiState: StateFlow<LauncherUiState> = _uiState.asStateFlow()
 
     @Volatile
     private var lastInteractionMs: Long = System.currentTimeMillis()
+    @Volatile
+    private var lastUpdateCheckMs: Long = 0L
     private var toastClearJob: kotlinx.coroutines.Job? = null
+    private var pendingUpdateFile: java.io.File? = null
 
     init {
+        updateRepo.cleanupOldUpdates()
+
         viewModelScope.launch {
             prefsRepo.prefsFlow.collect { prefs ->
                 _uiState.update { it.copy(prefs = prefs) }
@@ -105,13 +121,17 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         }
         viewModelScope.launch {
             refreshAll()
+            delay(2500L)
+            if (_uiState.value.prefs.autoCheckUpdates) {
+                checkForUpdates(manual = false)
+            }
         }
         viewModelScope.launch {
             appRepo.observePackageChanges().collect {
                 refreshAppsAndWatchNext()
             }
         }
-        // Lightweight clock & idle-ambient ticker
+        // Lightweight clock, idle-ambient, and throttled 6-hour update check ticker
         viewModelScope.launch {
             while (true) {
                 val state = _uiState.value
@@ -122,6 +142,11 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                     if (idleMs >= timeoutMin * 60_000L) {
                         _uiState.update { it.copy(ambientActive = true) }
                     }
+                }
+                if (state.prefs.autoCheckUpdates &&
+                    System.currentTimeMillis() - lastUpdateCheckMs > UPDATE_CHECK_INTERVAL_MS
+                ) {
+                    checkForUpdates(manual = false)
                 }
                 delay(15_000L)
             }
@@ -138,6 +163,17 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 )
             }
             refreshWatchNext()
+            // If user just granted install permission for a downloaded update, resume install
+            val currentUpdate = _uiState.value.updateState
+            if (currentUpdate is UpdateState.NeedsPermission && updateRepo.canInstallPackages()) {
+                val file = pendingUpdateFile
+                if (file != null && file.exists()) {
+                    _uiState.update { it.copy(updateState = UpdateState.Available(currentUpdate.info)) }
+                    updateRepo.launchApkInstaller(file)
+                } else {
+                    _uiState.update { it.copy(updateState = UpdateState.Available(currentUpdate.info)) }
+                }
+            }
         }
     }
 
@@ -181,6 +217,69 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         val timeStr = SimpleDateFormat(fmt, Locale.getDefault()).format(now)
         val dateStr = DateFormat.format("EEEE, MMMM d", now).toString().uppercase(Locale.getDefault())
         _uiState.update { it.copy(clockText = timeStr, ambientDateText = dateStr) }
+    }
+
+    fun checkForUpdates(manual: Boolean) {
+        if (_uiState.value.updateState is UpdateState.Checking ||
+            _uiState.value.updateState is UpdateState.Downloading
+        ) return
+        lastUpdateCheckMs = System.currentTimeMillis()
+        viewModelScope.launch {
+            if (manual) {
+                _uiState.update { it.copy(updateState = UpdateState.Checking) }
+            }
+            val result = updateRepo.checkForUpdate()
+            result.onSuccess { info ->
+                if (info != null) {
+                    _uiState.update { it.copy(updateState = UpdateState.Available(info)) }
+                    if (manual) showToast("Update v${info.versionName} available")
+                } else {
+                    _uiState.update { it.copy(updateState = UpdateState.UpToDate) }
+                    if (manual) showToast("Cinema Glass is up to date")
+                }
+            }.onFailure { err ->
+                if (manual) {
+                    val msg = err.message ?: "Network error"
+                    _uiState.update { it.copy(updateState = UpdateState.Error(msg)) }
+                    showToast("Update check failed: $msg")
+                }
+            }
+        }
+    }
+
+    fun downloadAndInstallUpdate() {
+        val info = when (val s = _uiState.value.updateState) {
+            is UpdateState.Available -> s.info
+            is UpdateState.NeedsPermission -> s.info
+            else -> return
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(updateState = UpdateState.Downloading(info, 0f)) }
+            val result = updateRepo.downloadApk(info) { progress ->
+                _uiState.update { it.copy(updateState = UpdateState.Downloading(info, progress)) }
+            }
+            result.onSuccess { apkFile ->
+                pendingUpdateFile = apkFile
+                if (!updateRepo.canInstallPackages()) {
+                    _uiState.update { it.copy(updateState = UpdateState.NeedsPermission(info)) }
+                    showToast("Allow Cinema Glass to install updates")
+                    updateRepo.openInstallPermissionSettings()
+                } else {
+                    _uiState.update { it.copy(updateState = UpdateState.Available(info)) }
+                    if (!updateRepo.launchApkInstaller(apkFile)) {
+                        showToast("Could not launch installer")
+                    }
+                }
+            }.onFailure { err ->
+                val msg = err.message ?: "Download failed"
+                _uiState.update { it.copy(updateState = UpdateState.Error(msg)) }
+                showToast("Update download failed: $msg")
+            }
+        }
+    }
+
+    fun openInstallPermissionSettings() {
+        updateRepo.openInstallPermissionSettings()
     }
 
     fun recordUserInteraction() {
@@ -313,6 +412,16 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         prefsRepo.setBackdropTheme(themeId)
     }
 
+    fun setDockStyle(style: DockStyle) = viewModelScope.launch {
+        prefsRepo.setDockStyle(style.id)
+        showToast("Dock style: ${style.label}")
+    }
+
+    fun setAutoCheckUpdates(enabled: Boolean) = viewModelScope.launch {
+        prefsRepo.setAutoCheckUpdates(enabled)
+        showToast(if (enabled) "Auto-check updates on" else "Auto-check updates off")
+    }
+
     fun setAdaptiveAppTint(enabled: Boolean) = viewModelScope.launch {
         prefsRepo.setAdaptiveAppTint(enabled)
     }
@@ -377,5 +486,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             delay(2600L)
             _uiState.update { it.copy(toastMessage = null) }
         }
+    }
+
+    companion object {
+        private const val UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000L
     }
 }

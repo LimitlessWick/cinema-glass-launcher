@@ -41,6 +41,7 @@ fun TopNavBar(
     networkStatus: NetworkStatus,
     clockText: String,
     showBrandWordmark: Boolean,
+    updateAvailable: Boolean,
     onSelectTab: (LauncherTab) -> Unit,
     onOpenSearch: () -> Unit,
     onOpenWifi: () -> Unit,
@@ -138,13 +139,34 @@ fun TopNavBar(
             }
         }
 
-        // Right: Network status, Settings gear, live clock
+        // Right: Optional Update pill, Network status, Settings gear, live clock
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.width(190.dp)
+            modifier = Modifier.width(if (updateAvailable) 250.dp else 190.dp)
         ) {
             Spacer(modifier = Modifier.weight(1f))
+            if (updateAvailable) {
+                Box(
+                    modifier = Modifier
+                        .tvGlassFocusable(
+                            shape = RoundedCornerShape(999.dp),
+                            focusedScale = 1.08f,
+                            focusedBg = CinemaColors.WarmAmber,
+                            unfocusedBg = CinemaColors.WarmAmber.copy(alpha = 0.28f),
+                            unfocusedBorder = CinemaColors.WarmAmber.copy(alpha = 0.72f),
+                            onClick = onOpenSettings
+                        )
+                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                ) {
+                    Text(
+                        text = "Update",
+                        color = CinemaColors.Ivory,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
             val netIcon = when (networkStatus) {
                 NetworkStatus.WIFI -> Icons.Rounded.Wifi
                 NetworkStatus.ETHERNET -> Icons.Rounded.SettingsEthernet

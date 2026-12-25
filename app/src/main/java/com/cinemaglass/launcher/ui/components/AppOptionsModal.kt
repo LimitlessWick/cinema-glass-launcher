@@ -17,8 +17,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.ArrowForward
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.PushPin
@@ -35,6 +35,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -87,12 +88,14 @@ fun AppOptionsModal(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.padding(bottom = 6.dp)
             ) {
-                if (app.icon != null) {
+                val bmp = app.squareIcon ?: app.tvBanner
+                if (bmp != null) {
                     Image(
-                        bitmap = app.icon.asImageBitmap(),
+                        bitmap = bmp.asImageBitmap(),
                         contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.size(44.dp).clip(RoundedCornerShape(10.dp))
+                        contentScale = ContentScale.Fit,
+                        filterQuality = FilterQuality.High,
+                        modifier = Modifier.size(46.dp).clip(RoundedCornerShape(11.dp))
                     )
                 }
                 Column {
@@ -110,10 +113,10 @@ fun AppOptionsModal(
             if (isPinned && (canMoveLeft || canMoveRight)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                     if (canMoveLeft) {
-                        OptionRow("Move Left", Icons.Rounded.ArrowBack, onMoveLeft, Modifier.weight(1f))
+                        OptionRow("Move Left", Icons.AutoMirrored.Rounded.ArrowBack, onMoveLeft, Modifier.weight(1f))
                     }
                     if (canMoveRight) {
-                        OptionRow("Move Right", Icons.Rounded.ArrowForward, onMoveRight, Modifier.weight(1f))
+                        OptionRow("Move Right", Icons.AutoMirrored.Rounded.ArrowForward, onMoveRight, Modifier.weight(1f))
                     }
                 }
             }

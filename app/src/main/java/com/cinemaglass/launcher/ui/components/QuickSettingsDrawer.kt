@@ -22,10 +22,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Input
 import androidx.compose.material.icons.rounded.Bluetooth
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DisplaySettings
-import androidx.compose.material.icons.rounded.Input
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.Icon
@@ -40,9 +40,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cinemaglass.launcher.model.BackdropTheme
+import com.cinemaglass.launcher.model.DockStyle
 import com.cinemaglass.launcher.model.LauncherPrefs
 import com.cinemaglass.launcher.model.TvApp
 import com.cinemaglass.launcher.model.TvInputItem
+import com.cinemaglass.launcher.model.UpdateState
 import com.cinemaglass.launcher.ui.theme.CinemaColors
 import com.cinemaglass.launcher.ui.theme.tvGlassFocusable
 
@@ -53,6 +55,8 @@ fun QuickSettingsDrawer(
     accessibilityEnabled: Boolean,
     hdmiInputs: List<TvInputItem>,
     hiddenApps: List<TvApp>,
+    currentVersionName: String,
+    updateState: UpdateState,
     onClose: () -> Unit,
     onWifi: () -> Unit,
     onBluetooth: () -> Unit,
@@ -60,6 +64,7 @@ fun QuickSettingsDrawer(
     onAllSettings: () -> Unit,
     onLaunchInput: (TvInputItem) -> Unit,
     onSelectTheme: (String) -> Unit,
+    onSelectDockStyle: (DockStyle) -> Unit,
     onToggleAdaptiveTint: (Boolean) -> Unit,
     onToggle24h: (Boolean) -> Unit,
     onToggleWordmark: (Boolean) -> Unit,
@@ -69,6 +74,10 @@ fun QuickSettingsDrawer(
     onStartAmbient: () -> Unit,
     onSelectAmbientTimeout: (Int) -> Unit,
     onOpenScreensaverSettings: () -> Unit,
+    onToggleAutoUpdates: (Boolean) -> Unit,
+    onCheckUpdates: () -> Unit,
+    onInstallUpdate: () -> Unit,
+    onOpenInstallPermission: () -> Unit,
     onUnhideApp: (TvApp) -> Unit
 ) {
     Box(modifier = Modifier.fillMaxSize()) {
@@ -83,7 +92,7 @@ fun QuickSettingsDrawer(
         Column(
             modifier = Modifier
                 .align(Alignment.CenterEnd)
-                .width(380.dp)
+                .width(388.dp)
                 .fillMaxHeight()
                 .background(CinemaColors.FrostedDrawer)
                 .border(1.dp, CinemaColors.Hairline)
@@ -105,7 +114,7 @@ fun QuickSettingsDrawer(
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
-                        text = "Cinema Glass  ·  Hisense QD6",
+                        text = "Cinema Glass v$currentVersionName  ·  Hisense QD6",
                         color = CinemaColors.IvoryMuted,
                         fontSize = 11.sp
                     )
@@ -164,7 +173,7 @@ fun QuickSettingsDrawer(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                Icon(Icons.Rounded.Input, contentDescription = null, tint = CinemaColors.IvoryMuted, modifier = Modifier.size(14.dp))
+                                Icon(Icons.AutoMirrored.Rounded.Input, contentDescription = null, tint = CinemaColors.IvoryMuted, modifier = Modifier.size(14.dp))
                                 Text(
                                     text = "${input.typeLabel} · ${input.label}",
                                     color = CinemaColors.Ivory,
@@ -176,18 +185,39 @@ fun QuickSettingsDrawer(
                 }
             }
 
-            // Appearance & Backdrop Themes
+            // Appearance, Dock Style & Backdrop Themes
             DrawerSection("BACKDROP & APPEARANCE") {
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     BackdropTheme.ALL.forEach { theme ->
-                        val selected = theme.id == prefs.backdropThemeId
                         DrawerChip(
                             label = theme.name,
-                            selected = selected,
+                            selected = theme.id == prefs.backdropThemeId,
                             onClick = { onSelectTheme(theme.id) }
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+                Text(
+                    text = "DOCK STYLE",
+                    color = CinemaColors.Ivory.copy(alpha = 0.48f),
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Medium,
+                    letterSpacing = 1.2.sp
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    val activeStyle = DockStyle.fromId(prefs.dockStyle)
+                    DockStyle.entries.forEach { style ->
+                        DrawerChip(
+                            label = style.label,
+                            selected = style == activeStyle,
+                            onClick = { onSelectDockStyle(style) }
                         )
                     }
                 }
@@ -197,6 +227,94 @@ fun QuickSettingsDrawer(
                 DrawerToggleRow("24-Hour Clock", "Show 20:45 instead of 8:45 PM", prefs.use24HourClock, onToggle24h)
                 Spacer(modifier = Modifier.height(6.dp))
                 DrawerToggleRow("Top Bar Wordmark", "Show Cinema Glass label", prefs.showBrandWordmark, onToggleWordmark)
+            }
+
+            // App Updates (OTA)
+            DrawerSection("APP UPDATES") {
+                val statusText = when (updateState) {
+                    is UpdateState.Idle -> "Installed: v$currentVersionName"
+                    is UpdateState.Checking -> "Checking for updates…"
+                    is UpdateState.UpToDate -> "Up to date (v$currentVersionName)"
+                    is UpdateState.Available -> "v${updateState.info.versionName} available"
+                    is UpdateState.Downloading -> "Downloading v${updateState.info.versionName}… ${(updateState.progress * 100).toInt()}%"
+                    is UpdateState.NeedsPermission -> "Allow unknown-app installs to finish v${updateState.info.versionName}"
+                    is UpdateState.Error -> "Error: ${updateState.message}"
+                }
+                Text(
+                    text = statusText,
+                    color = when (updateState) {
+                        is UpdateState.Available -> CinemaColors.WarmAmber
+                        is UpdateState.Error -> Color(0xFFE57373)
+                        else -> CinemaColors.Ivory.copy(alpha = 0.85f)
+                    },
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium
+                )
+                if (updateState is UpdateState.Available && updateState.info.notes.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = updateState.info.notes,
+                        color = CinemaColors.IvoryMuted.copy(alpha = 0.82f),
+                        fontSize = 11.sp,
+                        lineHeight = 15.sp
+                    )
+                }
+                if (updateState is UpdateState.Downloading) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(4.dp)
+                            .clip(CircleShape)
+                            .background(Color(0x30FFFFFF))
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(updateState.progress.coerceIn(0.03f, 1f))
+                                .height(4.dp)
+                                .clip(CircleShape)
+                                .background(CinemaColors.WarmAmber)
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                DrawerToggleRow(
+                    "Auto-Check Updates",
+                    "Check GitHub on launch and every 6 hours",
+                    prefs.autoCheckUpdates,
+                    onToggleAutoUpdates
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                when (updateState) {
+                    is UpdateState.Available -> {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            DrawerButton("Download & Install v${updateState.info.versionName}", Modifier.weight(1f), onInstallUpdate)
+                        }
+                    }
+                    is UpdateState.NeedsPermission -> {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            DrawerButton("Allow Installs", Modifier.weight(1f), onOpenInstallPermission)
+                            DrawerButton("Retry Install", Modifier.weight(1f), onInstallUpdate)
+                        }
+                    }
+                    is UpdateState.Checking, is UpdateState.Downloading -> {
+                        // Disable duplicate action while active
+                    }
+                    else -> {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            DrawerButton("Check for Updates", Modifier.weight(1f), onCheckUpdates)
+                        }
+                    }
+                }
             }
 
             // Home Button Override

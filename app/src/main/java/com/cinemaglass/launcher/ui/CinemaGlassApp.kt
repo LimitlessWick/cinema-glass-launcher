@@ -114,6 +114,7 @@ fun CinemaGlassApp(viewModel: LauncherViewModel) {
                     networkStatus = state.networkStatus,
                     clockText = state.clockText,
                     showBrandWordmark = state.prefs.showBrandWordmark,
+                    updateAvailable = state.updateState is com.cinemaglass.launcher.model.UpdateState.Available,
                     onSelectTab = viewModel::selectTab,
                     onOpenSearch = { viewModel.toggleSearch(true) },
                     onOpenWifi = viewModel::openWifiSettings,
@@ -141,6 +142,7 @@ fun CinemaGlassApp(viewModel: LauncherViewModel) {
 
                         AppDock(
                             apps = state.pinnedApps,
+                            dockStyle = state.activeDockStyle,
                             firstTileFocusRequester = dockFocusRequester,
                             onFocusApp = viewModel::focusApp,
                             onLaunchApp = viewModel::launchApp,
@@ -205,6 +207,8 @@ fun CinemaGlassApp(viewModel: LauncherViewModel) {
                     accessibilityEnabled = state.accessibilityEnabled,
                     hdmiInputs = state.hdmiInputs,
                     hiddenApps = state.hiddenApps,
+                    currentVersionName = state.currentVersionName,
+                    updateState = state.updateState,
                     onClose = { viewModel.toggleSettings(false) },
                     onWifi = viewModel::openWifiSettings,
                     onBluetooth = viewModel::openBluetoothSettings,
@@ -212,6 +216,7 @@ fun CinemaGlassApp(viewModel: LauncherViewModel) {
                     onAllSettings = viewModel::openTvSettings,
                     onLaunchInput = viewModel::launchInput,
                     onSelectTheme = viewModel::setBackdropTheme,
+                    onSelectDockStyle = viewModel::setDockStyle,
                     onToggleAdaptiveTint = viewModel::setAdaptiveAppTint,
                     onToggle24h = viewModel::setUse24HourClock,
                     onToggleWordmark = viewModel::setShowBrandWordmark,
@@ -221,6 +226,10 @@ fun CinemaGlassApp(viewModel: LauncherViewModel) {
                     onStartAmbient = viewModel::startAmbientNow,
                     onSelectAmbientTimeout = viewModel::setAmbientTimeout,
                     onOpenScreensaverSettings = viewModel::openScreensaverSettings,
+                    onToggleAutoUpdates = viewModel::setAutoCheckUpdates,
+                    onCheckUpdates = { viewModel.checkForUpdates(manual = true) },
+                    onInstallUpdate = viewModel::downloadAndInstallUpdate,
+                    onOpenInstallPermission = viewModel::openInstallPermissionSettings,
                     onUnhideApp = { app -> viewModel.toggleHidden(app.packageName, app.label) }
                 )
             }

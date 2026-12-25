@@ -35,6 +35,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -173,12 +174,14 @@ fun SearchOverlay(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                if (app.icon != null) {
+                                val bmp = app.squareIcon ?: app.tvBanner
+                                if (bmp != null) {
                                     Image(
-                                        bitmap = app.icon.asImageBitmap(),
+                                        bitmap = bmp.asImageBitmap(),
                                         contentDescription = null,
-                                        contentScale = ContentScale.Crop,
-                                        modifier = Modifier.size(28.dp).clip(RoundedCornerShape(6.dp))
+                                        contentScale = ContentScale.Fit,
+                                        filterQuality = FilterQuality.High,
+                                        modifier = Modifier.size(30.dp).clip(RoundedCornerShape(7.dp))
                                     )
                                 }
                                 Text(app.label, color = CinemaColors.Ivory, fontSize = 13.sp)

@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -126,26 +127,38 @@ fun AppsDrawerView(
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .aspectRatio(16f / 10f)
+                                .aspectRatio(16f / 9f)
                                 .tvGlassFocusable(
                                     shape = RoundedCornerShape(14.dp),
                                     focusedScale = 1.07f,
-                                    unfocusedBg = Color(app.accentColor).copy(alpha = 0.2f),
+                                    unfocusedBg = Color(0xCC12151C),
                                     unfocusedBorder = Color(0x22FFFFFF),
                                     onLongClick = { onOpenAppOptions(app) },
                                     onClick = { onLaunchApp(app) }
                                 ),
                             contentAlignment = Alignment.Center
                         ) {
-                            if (app.icon != null) {
-                                Image(
-                                    bitmap = app.icon.asImageBitmap(),
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(Color(app.accentColor).copy(alpha = 0.16f))
+                            )
+                            when {
+                                app.tvBanner != null -> Image(
+                                    bitmap = app.tvBanner.asImageBitmap(),
                                     contentDescription = app.label,
-                                    contentScale = ContentScale.Crop,
+                                    contentScale = ContentScale.Fit,
+                                    filterQuality = FilterQuality.High,
                                     modifier = Modifier.fillMaxSize()
                                 )
-                            } else {
-                                Text(
+                                app.squareIcon != null -> Image(
+                                    bitmap = app.squareIcon.asImageBitmap(),
+                                    contentDescription = app.label,
+                                    contentScale = ContentScale.Fit,
+                                    filterQuality = FilterQuality.High,
+                                    modifier = Modifier.fillMaxSize().padding(14.dp)
+                                )
+                                else -> Text(
                                     text = app.label.take(2).uppercase(),
                                     color = CinemaColors.Ivory,
                                     fontSize = 20.sp,

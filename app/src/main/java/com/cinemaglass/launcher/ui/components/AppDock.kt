@@ -35,12 +35,14 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.cinemaglass.launcher.model.DockStyle
 import com.cinemaglass.launcher.model.TvApp
 import com.cinemaglass.launcher.ui.theme.CinemaColors
 import com.cinemaglass.launcher.ui.theme.tvGlassFocusable
@@ -48,6 +50,7 @@ import com.cinemaglass.launcher.ui.theme.tvGlassFocusable
 @Composable
 fun AppDock(
     apps: List<TvApp>,
+    dockStyle: DockStyle,
     firstTileFocusRequester: FocusRequester?,
     onFocusApp: (TvApp) -> Unit,
     onLaunchApp: (TvApp) -> Unit,
@@ -56,6 +59,10 @@ fun AppDock(
     modifier: Modifier = Modifier
 ) {
     var focusedLabel by remember { mutableStateOf<String?>(null) }
+
+    val tileW = if (dockStyle == DockStyle.BANNERS) 116.dp else 68.dp
+    val tileH = if (dockStyle == DockStyle.BANNERS) 65.dp else 68.dp
+    val tileShape = RoundedCornerShape(if (dockStyle == DockStyle.BANNERS) 14.dp else 16.dp)
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -101,16 +108,16 @@ fun AppDock(
             ) {
                 itemsIndexed(apps, key = { _, app -> app.packageName }) { index, app ->
                     val tileMod = Modifier
-                        .size(width = 74.dp, height = 64.dp)
+                        .size(width = tileW, height = tileH)
                         .let { m ->
                             if (index == 0 && firstTileFocusRequester != null) {
                                 m.focusRequester(firstTileFocusRequester)
                             } else m
                         }
                         .tvGlassFocusable(
-                            shape = RoundedCornerShape(15.dp),
+                            shape = tileShape,
                             focusedScale = 1.12f,
-                            unfocusedBg = Color(app.accentColor).copy(alpha = 0.22f),
+                            unfocusedBg = Color(0xCC12151C),
                             unfocusedBorder = Color(0x22FFFFFF),
                             onFocused = {
                                 focusedLabel = app.label
@@ -121,36 +128,28 @@ fun AppDock(
                         )
 
                     Box(modifier = tileMod, contentAlignment = Alignment.Center) {
-                        if (app.icon != null) {
-                            Image(
-                                bitmap = app.icon.asImageBitmap(),
-                                contentDescription = app.label,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize()
-                            )
-                        } else {
-                            Text(
-                                text = app.label.take(2).uppercase(),
-                                color = CinemaColors.Ivory,
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
+                        // Subtle accent tint behind non-full-bleed icons
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(Color(app.accentColor).copy(alpha = 0.18f))
+                        )
+                        DockTileArtwork(app = app, dockStyle = dockStyle)
                     }
                 }
 
-                // Trailing 4-dot All Apps tile
+                // Trailing 4-dot All Apps tile matching dock tile height
                 item(key = "all_apps_tile") {
                     Box(
                         modifier = Modifier
-                            .size(width = 64.dp, height = 64.dp)
+                            .size(width = tileH, height = tileH)
                             .let { m ->
                                 if (apps.isEmpty() && firstTileFocusRequester != null) {
                                     m.focusRequester(firstTileFocusRequester)
                                 } else m
                             }
                             .tvGlassFocusable(
-                                shape = RoundedCornerShape(15.dp),
+                                shape = tileShape,
                                 focusedScale = 1.12f,
                                 focusedBg = Color(0x40FFFFFF),
                                 unfocusedBg = Color(0x24FFFFFF),
@@ -172,4 +171,62 @@ fun AppDock(
         }
         Spacer(modifier = Modifier.height(2.dp))
     }
+}
+
+@Composable
+private fun DockTileArtwork(app: TvApp, dockStyle: DockStyle) {
+    if (dockStyle == DockStyle.BANNERS) {
+        when {
+            app.tvBanner != null -> Image(
+                bitmap = app.tvBanner.asImageBitmap(),
+                contentDescription = app.label,
+                contentScale = ContentScale.Fit,
+                filterQuality = FilterQuality.High,
+                modifier = Modifier.fillMaxSize()
+            )
+            app.squareIcon != null -> Image(
+                bitmap = app.squareIcon.asImageBitmap(),
+                contentDescription = app.label,
+                contentScale = ContentScale.Fit,
+                filterQuality = FilterQuality.High,
+                modifier = Modifier.fillMaxSize().padding(8.dp)
+            )
+            else -> AppFallbackMonogram(app.label)
+        }
+    } else {
+        when {
+            app.squareIcon != null && app.isFullBleedSquare -> Image(
+                bitmap = app.squareIcon.asImageBitmap(),
+                contentDescription = app.label,
+                contentScale = ContentScale.Crop,
+                filterQuality = FilterQuality.High,
+                modifier = Modifier.fillMaxSize()
+            )
+            app.squareIcon != null -> Image(
+                bitmap = app.squareIcon.asImageBitmap(),
+                contentDescription = app.label,
+                contentScale = ContentScale.Fit,
+                filterQuality = FilterQuality.High,
+                modifier = Modifier.fillMaxSize().padding(8.dp)
+            )
+            app.tvBanner != null -> Image(
+                bitmap = app.tvBanner.asImageBitmap(),
+                contentDescription = app.label,
+                contentScale = ContentScale.Fit,
+                filterQuality = FilterQuality.High,
+                modifier = Modifier.fillMaxSize().padding(4.dp)
+            )
+            else -> AppFallbackMonogram(app.label)
+        }
+    }
+}
+
+@Composable
+private fun AppFallbackMonogram(label: String) {
+    Text(
+        text = label.take(2).uppercase(),
+        color = CinemaColors.Ivory,
+        fontSize = 18.sp,
+        fontWeight = FontWeight.Bold
+    )
 }
