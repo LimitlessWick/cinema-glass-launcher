@@ -1,6 +1,6 @@
 {
-  "versionCode": 3,
-  "versionName": "2.0.0",
+  "versionCode": 4,
+  "versionName": "2.1.0",
   "apkUrl": "https://limitlesswick.github.io/cinema-glass-launcher/cg.apk",
-  "notes": "ChalkTV Clean Cinematic Chalk overhaul: 16 authentic Chalked themes + OLED Black, authentic hand-lettered fonts, smooth transitions on every click & tab switch, Live TV & Inputs tabs, and a cleaner distraction-free Home screen."
+  "notes": "Fast-first cleanup: dramatically faster D-pad navigation, R8 optimization (13 MB -> 1.9 MB), single Midnight Chalk base theme, removed 4K/TV App/Pinned tags under selected app, and stripped extra bloat."
 }
