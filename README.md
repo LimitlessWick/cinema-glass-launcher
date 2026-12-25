@@ -4,13 +4,15 @@ Minimal, ad-free Android TV / Google TV launcher built in Kotlin + Jetpack Compo
 
 ## Direct APK Download (TV Downloader App)
 
-Enter this URL in the **Downloader** app on your Google TV:
+Enter this short, all-lowercase URL in the **Downloader** app on your Google TV:
 
 ```text
-https://github.com/LimitlessWick/cinema-glass-launcher/raw/apk/CinemaGlass-v1.0.apk
+https://limitlesswick.github.io/cinema-glass-launcher/cg.apk
 ```
 
-All releases: [GitHub Releases](https://github.com/LimitlessWick/cinema-glass-launcher/releases)
+- **TV download page (one button):** https://limitlesswick.github.io/cinema-glass-launcher/
+- **Backup raw link:** https://github.com/limitlesswick/cinema-glass-launcher/raw/apk/cg.apk
+- **All releases:** [GitHub Releases](https://github.com/LimitlessWick/cinema-glass-launcher/releases)
 
 ## Highlights
 
