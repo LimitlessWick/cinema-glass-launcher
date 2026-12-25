@@ -1,6 +1,6 @@
 {
-  "versionCode": 7,
-  "versionName": "3.2.0",
+  "versionCode": 8,
+  "versionName": "3.2.1",
   "apkUrl": "https://limitlesswick.github.io/cinema-glass-launcher/cg.apk",
-  "notes": "Sliding capsule tab bar, upgraded ambient screensaver (live weather pill, Twilight/OLED Black, Start Now & Idle Timer 5/10/15m), pre-cached icon ambient halos & tactile lift, optional UI click sounds, auto day/night tint, Now-Playing bar in Control Center, and smooth 180ms wake fade-in."
+  "notes": "Hotfix: fixes TV/D-pad freeze when clicking Check for Updates (keeps update button mounted so focus never drops, removes overlay exit focus-cancel deadlock), adds hard 8s check / 90s download timeouts, and throttles download progress updates."
 }
