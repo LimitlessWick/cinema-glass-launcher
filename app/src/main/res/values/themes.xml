@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.CinemaGlass" parent="android:Theme.DeviceDefault.NoActionBar.Fullscreen">
-        <item name="android:windowBackground">#FF080A0E</item>
-        <item name="android:colorBackground">#FF080A0E</item>
+        <item name="android:windowBackground">#FF0B1630</item>
+        <item name="android:colorBackground">#FF0B1630</item>
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowFullscreen">true</item>
         <item name="android:windowShowWallpaper">false</item>

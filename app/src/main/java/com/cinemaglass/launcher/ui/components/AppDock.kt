@@ -1,11 +1,18 @@
 package com.cinemaglass.launcher.ui.components
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -44,8 +51,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cinemaglass.launcher.model.DockStyle
 import com.cinemaglass.launcher.model.TvApp
-import com.cinemaglass.launcher.ui.theme.CinemaColors
-import com.cinemaglass.launcher.ui.theme.tvGlassFocusable
+import com.cinemaglass.launcher.ui.theme.ChalkFonts
+import com.cinemaglass.launcher.ui.theme.LocalChalkPalette
+import com.cinemaglass.launcher.ui.theme.dashedChalkBorder
+import com.cinemaglass.launcher.ui.theme.tvChalkFocusable
 
 @Composable
 fun AppDock(
@@ -58,51 +67,83 @@ fun AppDock(
     onOpenAllApps: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val palette = LocalChalkPalette.current
     var focusedLabel by remember { mutableStateOf<String?>(null) }
 
-    val tileW = if (dockStyle == DockStyle.BANNERS) 116.dp else 68.dp
-    val tileH = if (dockStyle == DockStyle.BANNERS) 65.dp else 68.dp
-    val tileShape = RoundedCornerShape(if (dockStyle == DockStyle.BANNERS) 14.dp else 16.dp)
+    val tileW by animateDpAsState(
+        targetValue = if (dockStyle == DockStyle.BANNERS) 118.dp else 68.dp,
+        animationSpec = spring(dampingRatio = 0.78f, stiffness = 340f),
+        label = "dockTileW"
+    )
+    val tileH by animateDpAsState(
+        targetValue = if (dockStyle == DockStyle.BANNERS) 66.dp else 68.dp,
+        animationSpec = spring(dampingRatio = 0.78f, stiffness = 340f),
+        label = "dockTileH"
+    )
+    val tileCorner by animateDpAsState(
+        targetValue = if (dockStyle == DockStyle.BANNERS) 14.dp else 16.dp,
+        animationSpec = spring(dampingRatio = 0.78f, stiffness = 340f),
+        label = "dockTileCorner"
+    )
 
     Column(
         modifier = modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // Subtle floating label above the dock when navigating tiles
+        // Floating dashed-chalk label pill above the dock
         AnimatedVisibility(
             visible = focusedLabel != null,
-            enter = fadeIn(),
-            exit = fadeOut()
+            enter = fadeIn(tween(180)) + slideInVertically(tween(200)) { 10 },
+            exit = fadeOut(tween(150)) + slideOutVertically(tween(150)) { 8 }
         ) {
             Box(
                 modifier = Modifier
-                    .padding(bottom = 8.dp)
+                    .padding(bottom = 10.dp)
                     .clip(RoundedCornerShape(999.dp))
-                    .background(Color(0x990A0C10))
-                    .border(1.dp, Color(0x26FFFFFF), RoundedCornerShape(999.dp))
-                    .padding(horizontal = 14.dp, vertical = 4.dp)
+                    .background(palette.panel.copy(alpha = 0.88f))
+                    .dashedChalkBorder(
+                        color = palette.border,
+                        cornerRadius = 999.dp,
+                        strokeWidth = 1.dp,
+                        dashDp = 5.dp,
+                        gapDp = 3.5.dp
+                    )
+                    .padding(horizontal = 16.dp, vertical = 4.dp)
             ) {
-                Text(
-                    text = focusedLabel.orEmpty(),
-                    color = CinemaColors.Ivory.copy(alpha = 0.94f),
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                AnimatedContent(
+                    targetState = focusedLabel.orEmpty(),
+                    transitionSpec = {
+                        fadeIn(tween(160, easing = FastOutSlowInEasing)) togetherWith
+                            fadeOut(tween(110, easing = FastOutSlowInEasing))
+                    },
+                    label = "dockLabelText"
+                ) { text ->
+                    Text(
+                        text = text,
+                        color = palette.chalk,
+                        fontFamily = ChalkFonts.Body,
+                        fontSize = 13.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
         }
 
-        val dockShape = RoundedCornerShape(24.dp)
+        // Floating dashed-chalk dock container hovering in open chalkboard space (no ledge!)
         Box(
             modifier = Modifier
-                .clip(dockShape)
-                .background(CinemaColors.FrostedDock, dockShape)
-                .border(1.dp, CinemaColors.Hairline, dockShape)
+                .clip(RoundedCornerShape(26.dp))
+                .background(palette.panel.copy(alpha = if (palette.isLight) 0.90f else 0.82f))
+                .dashedChalkBorder(
+                    color = palette.border,
+                    cornerRadius = 26.dp,
+                    strokeWidth = 1.5.dp
+                )
                 .onFocusChanged { if (!it.hasFocus) focusedLabel = null }
         ) {
             LazyRow(
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 14.dp),
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -114,11 +155,13 @@ fun AppDock(
                                 m.focusRequester(firstTileFocusRequester)
                             } else m
                         }
-                        .tvGlassFocusable(
-                            shape = tileShape,
+                        .tvChalkFocusable(
+                            cornerRadius = tileCorner,
                             focusedScale = 1.12f,
-                            unfocusedBg = Color(0xCC12151C),
-                            unfocusedBorder = Color(0x22FFFFFF),
+                            focusedLiftDp = 4.dp,
+                            unfocusedBg = if (palette.isLight) Color(0xCCFFFFFF) else palette.bg.copy(alpha = 0.86f),
+                            unfocusedBorder = palette.border.copy(alpha = 0.55f),
+                            focusedBorder = palette.yellow,
                             onFocused = {
                                 focusedLabel = app.label
                                 onFocusApp(app)
@@ -128,17 +171,16 @@ fun AppDock(
                         )
 
                     Box(modifier = tileMod, contentAlignment = Alignment.Center) {
-                        // Subtle accent tint behind non-full-bleed icons
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .background(Color(app.accentColor).copy(alpha = 0.18f))
+                                .background(Color(app.accentColor).copy(alpha = if (palette.isLight) 0.10f else 0.18f))
                         )
                         DockTileArtwork(app = app, dockStyle = dockStyle)
                     }
                 }
 
-                // Trailing 4-dot All Apps tile matching dock tile height
+                // Trailing All Apps tile
                 item(key = "all_apps_tile") {
                     Box(
                         modifier = Modifier
@@ -148,12 +190,14 @@ fun AppDock(
                                     m.focusRequester(firstTileFocusRequester)
                                 } else m
                             }
-                            .tvGlassFocusable(
-                                shape = tileShape,
+                            .tvChalkFocusable(
+                                cornerRadius = tileCorner,
                                 focusedScale = 1.12f,
-                                focusedBg = Color(0x40FFFFFF),
-                                unfocusedBg = Color(0x24FFFFFF),
-                                unfocusedBorder = Color(0x30FFFFFF),
+                                focusedLiftDp = 4.dp,
+                                focusedBg = palette.chalk.copy(alpha = 0.22f),
+                                unfocusedBg = palette.chalk.copy(alpha = 0.10f),
+                                unfocusedBorder = palette.border,
+                                focusedBorder = palette.yellow,
                                 onFocused = { focusedLabel = "All Apps" },
                                 onClick = onOpenAllApps
                             ),
@@ -162,19 +206,20 @@ fun AppDock(
                         Icon(
                             imageVector = Icons.Rounded.Apps,
                             contentDescription = "All Apps",
-                            tint = CinemaColors.Ivory,
+                            tint = palette.chalk,
                             modifier = Modifier.size(28.dp)
                         )
                     }
                 }
             }
         }
-        Spacer(modifier = Modifier.height(2.dp))
+        Spacer(modifier = Modifier.height(6.dp))
     }
 }
 
 @Composable
 private fun DockTileArtwork(app: TvApp, dockStyle: DockStyle) {
+    val palette = LocalChalkPalette.current
     if (dockStyle == DockStyle.BANNERS) {
         when {
             app.tvBanner != null -> Image(
@@ -191,7 +236,7 @@ private fun DockTileArtwork(app: TvApp, dockStyle: DockStyle) {
                 filterQuality = FilterQuality.High,
                 modifier = Modifier.fillMaxSize().padding(8.dp)
             )
-            else -> AppFallbackMonogram(app.label)
+            else -> AppFallbackMonogram(app.label, palette.chalk)
         }
     } else {
         when {
@@ -216,17 +261,18 @@ private fun DockTileArtwork(app: TvApp, dockStyle: DockStyle) {
                 filterQuality = FilterQuality.High,
                 modifier = Modifier.fillMaxSize().padding(4.dp)
             )
-            else -> AppFallbackMonogram(app.label)
+            else -> AppFallbackMonogram(app.label, palette.chalk)
         }
     }
 }
 
 @Composable
-private fun AppFallbackMonogram(label: String) {
+private fun AppFallbackMonogram(label: String, tint: Color) {
     Text(
         text = label.take(2).uppercase(),
-        color = CinemaColors.Ivory,
-        fontSize = 18.sp,
+        color = tint,
+        fontFamily = ChalkFonts.Title,
+        fontSize = 20.sp,
         fontWeight = FontWeight.Bold
     )
 }

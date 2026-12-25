@@ -171,4 +171,85 @@ class SystemController(
             true
         }.getOrDefault(false)
     }
+
+    fun openLiveTv(installedApps: List<com.cinemaglass.launcher.model.TvApp>): Boolean {
+        val tuner = queryHdmiInputs().firstOrNull { it.typeLabel == "TUNER" }
+        if (tuner != null && launchInput(tuner.id)) {
+            return true
+        }
+        val pm = context.packageManager
+        val priorityPackages = listOf(
+            "com.google.android.tv",
+            "com.google.android.youtube.tvunplugged",
+            "tv.pluto.android",
+            "com.plexapp.android",
+            "com.tubitv",
+            "com.sling",
+            "com.hisense.livetv"
+        )
+        val liveCandidates = (priorityPackages + installedApps
+            .filter { isLiveTvApp(it.packageName, it.label) }
+            .map { it.packageName })
+            .distinct()
+
+        for (pkg in liveCandidates) {
+            val intent = pm.getLeanbackLaunchIntentForPackage(pkg)
+                ?: pm.getLaunchIntentForPackage(pkg)
+                ?: continue
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            if (runCatching { context.startActivity(intent); true }.getOrDefault(false)) {
+                return true
+            }
+        }
+        return openStockGoogleTv()
+    }
+
+    companion object {
+        private val LIVE_TV_PACKAGES = setOf(
+            "com.google.android.tv",
+            "com.google.android.youtube.tvunplugged",
+            "tv.pluto.android",
+            "com.tubitv",
+            "com.plexapp.android",
+            "com.sling",
+            "com.philo.philo.google",
+            "com.fubo.firetv.screen",
+            "com.fubo.mobile",
+            "com.att.tv",
+            "com.directv.stream",
+            "com.xumo.xumo",
+            "com.haystack.android",
+            "com.peacocktv.peacockandroid",
+            "com.cbs.ott",
+            "com.hulu.livingroomplus",
+            "com.hulu.plus",
+            "com.localnow.tv"
+        )
+
+        private val LIVE_TV_KEYWORDS = listOf(
+            "live tv",
+            "live channels",
+            "youtube tv",
+            "pluto",
+            "tubi",
+            "plex",
+            "sling",
+            "philo",
+            "fubo",
+            "directv",
+            "xumo",
+            "haystack",
+            "local now",
+            "freevee",
+            "antenna",
+            "tuner"
+        )
+
+        fun isLiveTvApp(packageName: String, label: String): Boolean {
+            val pkg = packageName.lowercase()
+            if (pkg in LIVE_TV_PACKAGES) return true
+            val name = label.lowercase()
+            return LIVE_TV_KEYWORDS.any { name.contains(it) }
+        }
+    }
 }

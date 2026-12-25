@@ -3,7 +3,12 @@ package com.cinemaglass.launcher
 import com.cinemaglass.launcher.data.PreferencesRepository
 import com.cinemaglass.launcher.data.UpdateRepository
 import com.cinemaglass.launcher.model.DockStyle
+import com.cinemaglass.launcher.model.LauncherTab
 import com.cinemaglass.launcher.model.WatchNextItem
+import com.cinemaglass.launcher.system.SystemController
+import com.cinemaglass.launcher.ui.theme.CHALK_THEMES
+import com.cinemaglass.launcher.ui.theme.chalkThemeById
+import com.cinemaglass.launcher.ui.theme.resolveChalkHex
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -74,12 +79,12 @@ class LauncherLogicTest {
     @Test
     fun updateParser_acceptsOnlyNewerHttpsManifests() {
         val newerJson = """
-            {"versionCode": 3, "versionName": "1.2.0", "apkUrl": "https://limitlesswick.github.io/cinema-glass-launcher/cg.apk", "notes": "New features"}
+            {"versionCode": 3, "versionName": "2.0.0", "apkUrl": "https://limitlesswick.github.io/cinema-glass-launcher/cg.apk", "notes": "ChalkTV"}
         """.trimIndent()
         val parsed = UpdateRepository.parseUpdateInfo(newerJson, currentVersionCode = 2L)
         assertNotNull(parsed)
         assertEquals(3, parsed?.versionCode)
-        assertEquals("1.2.0", parsed?.versionName)
+        assertEquals("2.0.0", parsed?.versionName)
 
         // Equal or older returns null
         assertNull(UpdateRepository.parseUpdateInfo(newerJson, currentVersionCode = 3L))
@@ -93,5 +98,50 @@ class LauncherLogicTest {
 
         // Malformed JSON returns null
         assertNull(UpdateRepository.parseUpdateInfo("{not valid json", currentVersionCode = 1L))
+    }
+
+    @Test
+    fun chalkThemes_allSixteenUniqueAndResolveWithFallback() {
+        assertEquals(16, CHALK_THEMES.size)
+        assertEquals(16, CHALK_THEMES.map { it.id }.toSet().size)
+        assertEquals("midnight", chalkThemeById("midnight").id)
+        assertEquals("classic", chalkThemeById("classic").id)
+        assertEquals("whiteboard", chalkThemeById("whiteboard").id)
+        assertEquals("christmas", chalkThemeById("christmas").id)
+        assertEquals("midnight", chalkThemeById("nonexistent").id)
+        assertEquals("midnight", chalkThemeById(null).id)
+    }
+
+    @Test
+    fun chalkPalette_oledAppliesOnlyToDarkThemes() {
+        val midnightOled = resolveChalkHex(chalkThemeById("midnight"), oledBlack = true)
+        assertTrue(midnightOled.oled)
+        assertEquals(0xFF000000L, midnightOled.bgHex)
+        assertEquals(0xFF070709L, midnightOled.panelHex)
+
+        val classicNormal = resolveChalkHex(chalkThemeById("classic"), oledBlack = false)
+        assertFalse(classicNormal.oled)
+        assertEquals(0xFF0B2316L, classicNormal.bgHex)
+
+        val whiteboardOled = resolveChalkHex(chalkThemeById("whiteboard"), oledBlack = true)
+        assertFalse(whiteboardOled.oled)
+        assertEquals(0xFFF5F6F2L, whiteboardOled.bgHex)
+
+        val kraftOled = resolveChalkHex(chalkThemeById("kraft"), oledBlack = true)
+        assertFalse(kraftOled.oled)
+        assertEquals(0xFFD8C19CL, kraftOled.bgHex)
+    }
+
+    @Test
+    fun launcherTabs_andLiveTvClassifier() {
+        assertEquals(
+            listOf(LauncherTab.HOME, LauncherTab.APPS, LauncherTab.LIVE, LauncherTab.INPUTS, LauncherTab.LIBRARY),
+            LauncherTab.entries
+        )
+        assertTrue(SystemController.isLiveTvApp("com.google.android.youtube.tvunplugged", "YouTube TV"))
+        assertTrue(SystemController.isLiveTvApp("tv.pluto.android", "Pluto TV"))
+        assertTrue(SystemController.isLiveTvApp("com.example.custom", "Plex Live"))
+        assertFalse(SystemController.isLiveTvApp("com.android.settings", "Settings"))
+        assertFalse(SystemController.isLiveTvApp("com.android.calculator2", "Calculator"))
     }
 }

@@ -2,7 +2,6 @@ package com.cinemaglass.launcher.ui.components
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -39,18 +38,20 @@ import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.cinemaglass.launcher.model.TvApp
 import com.cinemaglass.launcher.model.WatchNextItem
-import com.cinemaglass.launcher.ui.theme.CinemaColors
-import com.cinemaglass.launcher.ui.theme.CinemaFonts
-import com.cinemaglass.launcher.ui.theme.tvGlassFocusable
+import com.cinemaglass.launcher.ui.theme.ChalkBadge
+import com.cinemaglass.launcher.ui.theme.ChalkFonts
+import com.cinemaglass.launcher.ui.theme.ChalkUnderline
+import com.cinemaglass.launcher.ui.theme.LocalChalkPalette
+import com.cinemaglass.launcher.ui.theme.dashedChalkBorder
+import com.cinemaglass.launcher.ui.theme.tvChalkFocusable
 
 @Composable
-fun AppOptionsModal(
+fun AppOptionsCard(
     app: TvApp,
     isPinned: Boolean,
     canMoveLeft: Boolean,
@@ -61,68 +62,68 @@ fun AppOptionsModal(
     onMoveRight: () -> Unit,
     onHide: () -> Unit,
     onAppInfo: () -> Unit,
-    onClose: () -> Unit
+    modifier: Modifier = Modifier
 ) {
+    val palette = LocalChalkPalette.current
     val firstFocus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { runCatching { firstFocus.requestFocus() } }
+    LaunchedEffect(app.packageName) { runCatching { firstFocus.requestFocus() } }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color(0xA605070B))
-            .clickable(onClick = onClose),
-        contentAlignment = Alignment.Center
+    Column(
+        modifier = modifier
+            .width(360.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .background(palette.panel.copy(alpha = if (palette.isLight) 0.96f else 0.95f))
+            .dashedChalkBorder(
+                color = palette.border,
+                cornerRadius = 24.dp,
+                strokeWidth = 1.5.dp
+            )
+            .clickable(enabled = false, onClick = {})
+            .padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Column(
-            modifier = Modifier
-                .width(340.dp)
-                .clip(RoundedCornerShape(22.dp))
-                .background(CinemaColors.FrostedDrawer)
-                .border(1.dp, CinemaColors.Hairline, RoundedCornerShape(22.dp))
-                .clickable(enabled = false, onClick = {})
-                .padding(22.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.padding(bottom = 6.dp)
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.padding(bottom = 6.dp)
-            ) {
-                val bmp = app.squareIcon ?: app.tvBanner
-                if (bmp != null) {
-                    Image(
-                        bitmap = bmp.asImageBitmap(),
-                        contentDescription = null,
-                        contentScale = ContentScale.Fit,
-                        filterQuality = FilterQuality.High,
-                        modifier = Modifier.size(46.dp).clip(RoundedCornerShape(11.dp))
-                    )
-                }
-                Column {
-                    Text(app.label, color = CinemaColors.Ivory, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                    Text(
-                        if (isPinned) "Pinned to Dock" else "Not in Dock",
-                        color = CinemaColors.IvoryMuted,
-                        fontSize = 11.sp
-                    )
-                }
+            val bmp = app.squareIcon ?: app.tvBanner
+            if (bmp != null) {
+                Image(
+                    bitmap = bmp.asImageBitmap(),
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
+                    filterQuality = FilterQuality.High,
+                    modifier = Modifier.size(48.dp).clip(RoundedCornerShape(12.dp))
+                )
             }
-
-            OptionRow("Open App", Icons.Rounded.PlayArrow, onOpen, Modifier.focusRequester(firstFocus))
-            OptionRow(if (isPinned) "Unpin from Dock" else "Pin to Dock", Icons.Rounded.PushPin, onTogglePin)
-            if (isPinned && (canMoveLeft || canMoveRight)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    if (canMoveLeft) {
-                        OptionRow("Move Left", Icons.AutoMirrored.Rounded.ArrowBack, onMoveLeft, Modifier.weight(1f))
-                    }
-                    if (canMoveRight) {
-                        OptionRow("Move Right", Icons.AutoMirrored.Rounded.ArrowForward, onMoveRight, Modifier.weight(1f))
-                    }
-                }
+            Column {
+                Text(app.label, color = palette.chalk, fontFamily = ChalkFonts.Title, fontSize = 24.sp, lineHeight = 26.sp)
+                ChalkUnderline(color = palette.yellow, width = 42.dp, height = 2.dp)
+                Spacer(modifier = Modifier.height(3.dp))
+                Text(
+                    if (isPinned) "Pinned to Dock" else "Not in Dock",
+                    color = palette.chalkMuted,
+                    fontFamily = ChalkFonts.Body,
+                    fontSize = 11.sp
+                )
             }
-            OptionRow("Hide App", Icons.Rounded.VisibilityOff, onHide)
-            OptionRow("App Info", Icons.Rounded.Info, onAppInfo)
         }
+
+        OptionRow("Open App", Icons.Rounded.PlayArrow, onOpen, Modifier.focusRequester(firstFocus))
+        OptionRow(if (isPinned) "Unpin from Dock" else "Pin to Dock", Icons.Rounded.PushPin, onTogglePin)
+        if (isPinned && (canMoveLeft || canMoveRight)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                if (canMoveLeft) {
+                    OptionRow("Move Left", Icons.AutoMirrored.Rounded.ArrowBack, onMoveLeft, Modifier.weight(1f))
+                }
+                if (canMoveRight) {
+                    OptionRow("Move Right", Icons.AutoMirrored.Rounded.ArrowForward, onMoveRight, Modifier.weight(1f))
+                }
+            }
+        }
+        OptionRow("Hide App", Icons.Rounded.VisibilityOff, onHide)
+        OptionRow("App Info", Icons.Rounded.Info, onAppInfo)
     }
 }
 
@@ -133,125 +134,128 @@ private fun OptionRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val palette = LocalChalkPalette.current
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .tvGlassFocusable(
-                shape = RoundedCornerShape(12.dp),
+            .tvChalkFocusable(
+                cornerRadius = 12.dp,
                 focusedScale = 1.03f,
-                focusedBg = Color(0x30FFFFFF),
-                unfocusedBg = Color(0x16FFFFFF),
+                focusedLiftDp = 1.dp,
+                focusedBg = palette.chalk.copy(alpha = 0.16f),
+                unfocusedBg = palette.bg.copy(alpha = 0.55f),
                 onClick = onClick
             )
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Icon(icon, contentDescription = null, tint = CinemaColors.Ivory, modifier = Modifier.size(16.dp))
-        Text(label, color = CinemaColors.Ivory, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+        Icon(icon, contentDescription = null, tint = palette.chalk, modifier = Modifier.size(16.dp))
+        Text(label, color = palette.chalk, fontFamily = ChalkFonts.Body, fontSize = 14.sp)
     }
 }
 
 @Composable
-fun WatchNextDetailsModal(
+fun WatchNextDetailsCard(
     item: WatchNextItem,
     onResume: () -> Unit,
-    onClose: () -> Unit
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
+    val palette = LocalChalkPalette.current
     val resumeFocus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { runCatching { resumeFocus.requestFocus() } }
+    LaunchedEffect(item.id) { runCatching { resumeFocus.requestFocus() } }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color(0xA605070B))
-            .clickable(onClick = onClose),
-        contentAlignment = Alignment.Center
+    Column(
+        modifier = modifier
+            .width(520.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .background(palette.panel.copy(alpha = if (palette.isLight) 0.96f else 0.95f))
+            .dashedChalkBorder(
+                color = palette.border,
+                cornerRadius = 24.dp,
+                strokeWidth = 1.5.dp
+            )
+            .clickable(enabled = false, onClick = {})
     ) {
-        Column(
-            modifier = Modifier
-                .width(520.dp)
-                .clip(RoundedCornerShape(22.dp))
-                .background(Color(0xF00E1117))
-                .border(1.dp, CinemaColors.Hairline, RoundedCornerShape(22.dp))
-                .clickable(enabled = false, onClick = {})
-        ) {
-            if (!item.posterUri.isNullOrBlank()) {
-                Box(modifier = Modifier.fillMaxWidth().height(210.dp)) {
-                    AsyncImage(
-                        model = item.posterUri,
-                        contentDescription = item.title,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(
-                                Brush.verticalGradient(
-                                    0.35f to Color.Transparent,
-                                    1.0f to Color(0xF00E1117)
-                                )
+        if (!item.posterUri.isNullOrBlank()) {
+            Box(modifier = Modifier.fillMaxWidth().height(210.dp)) {
+                AsyncImage(
+                    model = item.posterUri,
+                    contentDescription = item.title,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.verticalGradient(
+                                0.35f to Color.Transparent,
+                                1.0f to palette.panel
                             )
-                    )
+                        )
+                )
+            }
+        }
+        Column(modifier = Modifier.padding(horizontal = 24.dp, vertical = 20.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (item.providerLabel.isNotBlank()) {
+                    ChalkBadge(item.providerLabel.uppercase(), palette.blue)
+                }
+                if (item.videoQualityBadge.isNotBlank()) {
+                    ChalkBadge(item.videoQualityBadge, palette.yellow)
                 }
             }
-            Column(modifier = Modifier.padding(horizontal = 24.dp, vertical = 20.dp)) {
-                Text(
-                    text = listOfNotNull(
-                        item.providerLabel.takeIf { it.isNotBlank() }?.uppercase(),
-                        item.videoQualityBadge.takeIf { it.isNotBlank() }
-                    ).joinToString("  ·  "),
-                    color = CinemaColors.WarmAmber,
-                    fontSize = 11.sp,
-                    letterSpacing = 1.4.sp,
-                    fontWeight = FontWeight.Medium
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text = item.title,
-                    color = CinemaColors.Ivory,
-                    fontFamily = CinemaFonts.DisplaySerif,
-                    fontSize = 30.sp
-                )
-                val info = listOfNotNull(
-                    item.subtitle.takeIf { it.isNotBlank() },
-                    item.remainingLabel.takeIf { it.isNotBlank() }
-                ).joinToString("  ·  ")
-                if (info.isNotBlank()) {
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(info, color = CinemaColors.IvoryMuted, fontSize = 13.sp)
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = item.title,
+                color = palette.chalk,
+                fontFamily = ChalkFonts.Title,
+                fontSize = 32.sp,
+                lineHeight = 34.sp
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            ChalkUnderline(color = palette.yellow, width = 62.dp, height = 2.5.dp)
+            val info = listOfNotNull(
+                item.subtitle.takeIf { it.isNotBlank() },
+                item.remainingLabel.takeIf { it.isNotBlank() }
+            ).joinToString("  ·  ")
+            if (info.isNotBlank()) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(info, color = palette.chalkMuted, fontFamily = ChalkFonts.Body, fontSize = 14.sp)
+            }
+            Spacer(modifier = Modifier.height(18.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(
+                    modifier = Modifier
+                        .focusRequester(resumeFocus)
+                        .tvChalkFocusable(
+                            cornerRadius = 999.dp,
+                            focusedBg = palette.chalk,
+                            unfocusedBg = palette.chalk.copy(alpha = 0.92f),
+                            unfocusedBorder = Color.Transparent,
+                            dashed = false,
+                            onClick = onResume
+                        )
+                        .padding(horizontal = 22.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = palette.bg, modifier = Modifier.size(18.dp))
+                    Text("Resume", color = palette.bg, fontFamily = ChalkFonts.Body, fontSize = 14.sp)
                 }
-                Spacer(modifier = Modifier.height(18.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Row(
-                        modifier = Modifier
-                            .focusRequester(resumeFocus)
-                            .tvGlassFocusable(
-                                shape = RoundedCornerShape(999.dp),
-                                focusedBg = Color(0x52FFFFFF),
-                                unfocusedBg = CinemaColors.PillFill,
-                                onClick = onResume
-                            )
-                            .padding(horizontal = 22.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = CinemaColors.Ivory, modifier = Modifier.size(18.dp))
-                        Text("Resume", color = CinemaColors.Ivory, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                    }
-                    Box(
-                        modifier = Modifier
-                            .tvGlassFocusable(
-                                shape = RoundedCornerShape(999.dp),
-                                focusedBg = Color(0x30FFFFFF),
-                                unfocusedBg = Color(0x18FFFFFF),
-                                onClick = onClose
-                            )
-                            .padding(horizontal = 20.dp, vertical = 10.dp)
-                    ) {
-                        Text("Close", color = CinemaColors.Ivory, fontSize = 13.sp)
-                    }
+                Box(
+                    modifier = Modifier
+                        .tvChalkFocusable(
+                            cornerRadius = 999.dp,
+                            focusedBg = palette.chalk.copy(alpha = 0.16f),
+                            unfocusedBg = palette.bg.copy(alpha = 0.55f),
+                            onClick = onClose
+                        )
+                        .padding(horizontal = 20.dp, vertical = 10.dp)
+                ) {
+                    Text("Close", color = palette.chalk, fontFamily = ChalkFonts.Body, fontSize = 14.sp)
                 }
             }
         }

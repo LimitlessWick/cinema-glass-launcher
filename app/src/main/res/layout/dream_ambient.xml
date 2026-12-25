@@ -3,7 +3,7 @@
     android:id="@+id/dream_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#FF06080B">
+    android:background="#FF0B1630">
 
     <ImageView
         android:id="@+id/dream_backdrop"
@@ -15,11 +15,12 @@
         android:scaleY="1.08"
         android:src="@drawable/bg_kyoto_lantern" />
 
-    <!-- Calm dark scrim for night viewing on 75-inch QLED -->
+    <!-- Theme-tinted chalkboard scrim -->
     <View
+        android:id="@+id/dream_scrim"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="#8805070B" />
+        android:background="#AA0B1630" />
 
     <LinearLayout
         android:id="@+id/dream_clock_container"
@@ -34,38 +35,48 @@
             android:id="@+id/dream_time"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:fontFamily="sans-serif-light"
+            android:fontFamily="@font/cabin_sketch_bold"
             android:format12Hour="h:mm"
             android:format24Hour="HH:mm"
             android:includeFontPadding="false"
-            android:letterSpacing="-0.03"
+            android:letterSpacing="-0.02"
             android:shadowColor="#99000000"
             android:shadowDx="0"
             android:shadowDy="2"
             android:shadowRadius="14"
-            android:textColor="#F0F5F2EC"
-            android:textSize="92sp" />
+            android:textColor="#F0E6ECFB"
+            android:textSize="96sp" />
+
+        <View
+            android:id="@+id/dream_underline"
+            android:layout_width="110dp"
+            android:layout_height="4dp"
+            android:layout_marginTop="4dp"
+            android:background="#FFFFCF70"
+            android:rotation="-0.8" />
 
         <TextClock
             android:id="@+id/dream_date"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:fontFamily="sans-serif-medium"
+            android:layout_marginTop="10dp"
+            android:fontFamily="@font/schoolbell"
             android:format12Hour="EEEE, MMMM d"
             android:format24Hour="EEEE, MMMM d"
-            android:letterSpacing="0.16"
+            android:letterSpacing="0.14"
             android:textAllCaps="true"
-            android:textColor="#B8F5F2EC"
-            android:textSize="15sp" />
+            android:textColor="#C8E6ECFB"
+            android:textSize="16sp" />
 
         <TextView
+            android:id="@+id/dream_label"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:letterSpacing="0.18"
-            android:text="CINEMA GLASS  ·  AMBIENT"
-            android:textColor="#78F5F2EC"
-            android:textSize="11sp" />
+            android:layout_marginTop="8dp"
+            android:fontFamily="@font/schoolbell"
+            android:letterSpacing="0.16"
+            android:text="CHALKTV  ·  AMBIENT"
+            android:textColor="#8CE6ECFB"
+            android:textSize="12sp" />
     </LinearLayout>
 </FrameLayout>

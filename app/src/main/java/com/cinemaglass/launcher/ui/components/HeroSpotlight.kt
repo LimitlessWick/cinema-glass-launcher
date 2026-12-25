@@ -1,6 +1,13 @@
 package com.cinemaglass.launcher.ui.components
 
-import androidx.compose.foundation.background
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,17 +17,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -28,254 +32,200 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cinemaglass.launcher.model.BackdropTheme
 import com.cinemaglass.launcher.model.TvApp
-import com.cinemaglass.launcher.model.WatchNextItem
-import com.cinemaglass.launcher.ui.theme.CinemaColors
-import com.cinemaglass.launcher.ui.theme.CinemaFonts
-import com.cinemaglass.launcher.ui.theme.tvGlassFocusable
+import com.cinemaglass.launcher.ui.theme.ChalkBadge
+import com.cinemaglass.launcher.ui.theme.ChalkFonts
+import com.cinemaglass.launcher.ui.theme.ChalkUnderline
+import com.cinemaglass.launcher.ui.theme.LocalChalkPalette
+import com.cinemaglass.launcher.ui.theme.tvChalkFocusable
 
 @Composable
 fun HeroSpotlight(
-    watchNext: WatchNextItem?,
     focusedApp: TvApp?,
+    isPinned: Boolean,
     theme: BackdropTheme,
-    onResumeWatchNext: (WatchNextItem) -> Unit,
-    onOpenDetails: (WatchNextItem) -> Unit,
     onLaunchApp: (TvApp) -> Unit,
+    onOpenAppOptions: (TvApp) -> Unit,
     onOpenApps: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Column(
-        modifier = modifier
-            .fillMaxWidth(0.58f),
-        verticalArrangement = Arrangement.Center
-    ) {
-        when {
-            watchNext != null -> {
-                val eyebrow = buildString {
-                    append("CONTINUE WATCHING")
-                    if (watchNext.providerLabel.isNotBlank()) {
-                        append("  ·  ")
-                        append(watchNext.providerLabel.uppercase())
-                    }
-                }
+    val palette = LocalChalkPalette.current
+    val spotlightKey = focusedApp?.packageName ?: "empty:${theme.id}"
+
+    AnimatedContent(
+        targetState = spotlightKey,
+        transitionSpec = {
+            (slideInVertically(tween(250, easing = FastOutSlowInEasing)) { 18 } +
+                fadeIn(tween(230, easing = FastOutSlowInEasing))) togetherWith
+                (slideOutVertically(tween(150, easing = FastOutSlowInEasing)) { -12 } +
+                    fadeOut(tween(140, easing = FastOutSlowInEasing)))
+        },
+        modifier = modifier.fillMaxWidth(0.60f),
+        label = "heroSpotlightSwap"
+    ) { _ ->
+        Column(verticalArrangement = Arrangement.Center) {
+            if (focusedApp != null) {
                 Text(
-                    text = eyebrow,
-                    color = CinemaColors.Ivory.copy(alpha = 0.65f),
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Medium,
-                    letterSpacing = 1.6.sp
+                    text = "APP SPOTLIGHT  ·  HISENSE 75\" QD6",
+                    color = palette.chalkMuted,
+                    fontFamily = ChalkFonts.Body,
+                    fontSize = 12.sp,
+                    letterSpacing = 1.4.sp
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    text = watchNext.title,
-                    color = CinemaColors.Ivory,
-                    fontFamily = CinemaFonts.DisplaySerif,
-                    fontSize = 46.sp,
-                    lineHeight = 50.sp,
+                    text = focusedApp.label,
+                    color = palette.chalk,
+                    fontFamily = ChalkFonts.Title,
+                    fontSize = 54.sp,
+                    lineHeight = 56.sp,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
-
-                val metaParts = buildList {
-                    if (watchNext.subtitle.isNotBlank()) add(watchNext.subtitle)
-                    if (watchNext.remainingLabel.isNotBlank()) add(watchNext.remainingLabel)
-                    if (watchNext.videoQualityBadge.isNotBlank()) add(watchNext.videoQualityBadge)
-                }
-                if (metaParts.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = metaParts.joinToString("  ·  ").uppercase(),
-                        color = CinemaColors.IvoryMuted,
-                        fontSize = 12.sp,
-                        letterSpacing = 1.1.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                Spacer(modifier = Modifier.height(6.dp))
+                ChalkUnderline(
+                    color = palette.yellow,
+                    width = 82.dp,
+                    height = 3.5.dp,
+                    angleDeg = -0.9f
+                )
+                Spacer(modifier = Modifier.height(14.dp))
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    ChalkBadge(text = "4K", accentColor = palette.blue)
+                    ChalkBadge(
+                        text = if (focusedApp.isLeanback) "TV APP" else "SIDELOADED",
+                        accentColor = palette.yellow
+                    )
+                    ChalkBadge(
+                        text = if (isPinned) "PINNED" else "READY",
+                        accentColor = palette.pink
                     )
                 }
-
-                if (watchNext.progressFraction > 0f) {
-                    Spacer(modifier = Modifier.height(14.dp))
-                    Box(
-                        modifier = Modifier
-                            .width(240.dp)
-                            .height(3.dp)
-                            .clip(CircleShape)
-                            .background(Color(0x40FFFFFF))
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth(watchNext.progressFraction)
-                                .height(3.dp)
-                                .clip(CircleShape)
-                                .background(CinemaColors.Ivory)
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(18.dp))
+                Spacer(modifier = Modifier.height(20.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(
                         modifier = Modifier
-                            .tvGlassFocusable(
-                                shape = RoundedCornerShape(999.dp),
-                                focusedBg = Color(0x52FFFFFF),
-                                unfocusedBg = CinemaColors.PillFill,
-                                unfocusedBorder = Color(0x44FFFFFF),
-                                onClick = { onResumeWatchNext(watchNext) }
+                            .tvChalkFocusable(
+                                cornerRadius = 999.dp,
+                                focusedScale = 1.07f,
+                                focusedBg = palette.chalk,
+                                unfocusedBg = palette.chalk.copy(alpha = 0.92f),
+                                unfocusedBorder = Color.Transparent,
+                                focusedBorder = palette.yellow,
+                                dashed = false,
+                                onClick = { onLaunchApp(focusedApp) }
                             )
-                            .padding(horizontal = 22.dp, vertical = 10.dp),
+                            .padding(horizontal = 24.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.PlayArrow,
                             contentDescription = null,
-                            tint = CinemaColors.Ivory,
-                            modifier = Modifier.size(18.dp)
+                            tint = palette.bg,
+                            modifier = Modifier.size(19.dp)
                         )
                         Text(
-                            text = "Resume",
-                            color = CinemaColors.Ivory,
-                            fontSize = 14.sp,
+                            text = "Open",
+                            color = palette.bg,
+                            fontFamily = ChalkFonts.Body,
+                            fontSize = 15.sp,
                             fontWeight = FontWeight.Medium
+                        )
+                    }
+
+                    Row(
+                        modifier = Modifier
+                            .tvChalkFocusable(
+                                cornerRadius = 999.dp,
+                                focusedScale = 1.06f,
+                                focusedBg = palette.panel.copy(alpha = 0.85f),
+                                unfocusedBg = palette.panel.copy(alpha = 0.56f),
+                                onClick = { onOpenAppOptions(focusedApp) }
+                            )
+                            .padding(horizontal = 20.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Tune,
+                            contentDescription = null,
+                            tint = palette.chalk,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = "Options",
+                            color = palette.chalk,
+                            fontFamily = ChalkFonts.Body,
+                            fontSize = 15.sp
                         )
                     }
 
                     Box(
                         modifier = Modifier
-                            .tvGlassFocusable(
-                                shape = RoundedCornerShape(999.dp),
-                                focusedBg = Color(0x38FFFFFF),
-                                unfocusedBg = Color(0x380A0C10),
-                                unfocusedBorder = Color(0x38FFFFFF),
-                                onClick = { onOpenDetails(watchNext) }
+                            .tvChalkFocusable(
+                                cornerRadius = 999.dp,
+                                focusedScale = 1.06f,
+                                focusedBg = palette.panel.copy(alpha = 0.85f),
+                                unfocusedBg = palette.panel.copy(alpha = 0.42f),
+                                onClick = onOpenApps
                             )
                             .padding(horizontal = 20.dp, vertical = 10.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = "Details",
-                            color = CinemaColors.Ivory.copy(alpha = 0.92f),
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Normal
-                        )
-                    }
-                }
-            }
-
-            focusedApp != null -> {
-                Text(
-                    text = if (focusedApp.isLeanback) "APP SPOTLIGHT  ·  GOOGLE TV" else "APP SPOTLIGHT  ·  SIDELOADED",
-                    color = CinemaColors.Ivory.copy(alpha = 0.62f),
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Medium,
-                    letterSpacing = 1.6.sp
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text = focusedApp.label,
-                    color = CinemaColors.Ivory,
-                    fontFamily = CinemaFonts.DisplaySerif,
-                    fontSize = 46.sp,
-                    lineHeight = 50.sp,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = "PRESS OK TO OPEN  ·  HOLD OK OR MENU FOR OPTIONS",
-                    color = CinemaColors.IvoryMuted,
-                    fontSize = 12.sp,
-                    letterSpacing = 1.0.sp
-                )
-                Spacer(modifier = Modifier.height(18.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Row(
-                        modifier = Modifier
-                            .tvGlassFocusable(
-                                shape = RoundedCornerShape(999.dp),
-                                focusedBg = Color(0x52FFFFFF),
-                                unfocusedBg = CinemaColors.PillFill,
-                                unfocusedBorder = Color(0x44FFFFFF),
-                                onClick = { onLaunchApp(focusedApp) }
-                            )
-                            .padding(horizontal = 22.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.PlayArrow,
-                            contentDescription = null,
-                            tint = CinemaColors.Ivory,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Text(
-                            text = "Open",
-                            color = CinemaColors.Ivory,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Medium
-                        )
-                    }
-                    Box(
-                        modifier = Modifier
-                            .tvGlassFocusable(
-                                shape = RoundedCornerShape(999.dp),
-                                focusedBg = Color(0x38FFFFFF),
-                                unfocusedBg = Color(0x380A0C10),
-                                unfocusedBorder = Color(0x38FFFFFF),
-                                onClick = onOpenApps
-                            )
-                            .padding(horizontal = 20.dp, vertical = 10.dp)
-                    ) {
-                        Text(
                             text = "All Apps",
-                            color = CinemaColors.Ivory.copy(alpha = 0.9f),
-                            fontSize = 14.sp
+                            color = palette.chalk.copy(alpha = 0.92f),
+                            fontFamily = ChalkFonts.Body,
+                            fontSize = 15.sp
                         )
                     }
                 }
-            }
-
-            else -> {
+            } else {
                 Text(
-                    text = "${theme.name.uppercase()}  ·  CINEMA GLASS",
-                    color = CinemaColors.Ivory.copy(alpha = 0.62f),
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Medium,
-                    letterSpacing = 1.6.sp
+                    text = "${theme.name.uppercase()}  ·  CHALKTV",
+                    color = palette.chalkMuted,
+                    fontFamily = ChalkFonts.Body,
+                    fontSize = 12.sp,
+                    letterSpacing = 1.4.sp
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
                     text = "Welcome Home",
-                    color = CinemaColors.Ivory,
-                    fontFamily = CinemaFonts.DisplaySerif,
-                    fontSize = 46.sp,
-                    lineHeight = 50.sp
+                    color = palette.chalk,
+                    fontFamily = ChalkFonts.Title,
+                    fontSize = 54.sp,
+                    lineHeight = 56.sp
                 )
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(6.dp))
+                ChalkUnderline(color = palette.yellow, width = 82.dp, height = 3.5.dp)
+                Spacer(modifier = Modifier.height(14.dp))
                 Text(
-                    text = "YOUR APPS, WATCH NEXT & SETTINGS — ZERO CLUTTER",
-                    color = CinemaColors.IvoryMuted,
-                    fontSize = 12.sp,
-                    letterSpacing = 1.1.sp
+                    text = "Clean, quiet, and built for your Hisense 75\" QD6",
+                    color = palette.chalkMuted,
+                    fontFamily = ChalkFonts.Body,
+                    fontSize = 15.sp
                 )
-                Spacer(modifier = Modifier.height(18.dp))
+                Spacer(modifier = Modifier.height(20.dp))
                 Box(
                     modifier = Modifier
-                        .tvGlassFocusable(
-                            shape = RoundedCornerShape(999.dp),
-                            focusedBg = Color(0x52FFFFFF),
-                            unfocusedBg = CinemaColors.PillFill,
-                            unfocusedBorder = Color(0x44FFFFFF),
+                        .tvChalkFocusable(
+                            cornerRadius = 999.dp,
+                            focusedBg = palette.chalk,
+                            unfocusedBg = palette.chalk.copy(alpha = 0.92f),
+                            unfocusedBorder = Color.Transparent,
+                            dashed = false,
                             onClick = onOpenApps
                         )
-                        .padding(horizontal = 22.dp, vertical = 10.dp)
+                        .padding(horizontal = 24.dp, vertical = 10.dp)
                 ) {
                     Text(
                         text = "Browse Apps",
-                        color = CinemaColors.Ivory,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Medium
+                        color = palette.bg,
+                        fontFamily = ChalkFonts.Body,
+                        fontSize = 15.sp
                     )
                 }
             }

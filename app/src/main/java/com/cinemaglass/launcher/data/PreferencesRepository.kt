@@ -28,6 +28,8 @@ class PreferencesRepository(private val context: Context) {
             pinnedPackages = pinned,
             hiddenPackages = p[KEY_HIDDEN] ?: emptySet(),
             backdropThemeId = p[KEY_BACKDROP_THEME] ?: "kyoto",
+            chalkThemeId = p[KEY_CHALK_THEME] ?: "midnight",
+            oledBlack = p[KEY_OLED_BLACK] ?: false,
             adaptiveAppTint = p[KEY_ADAPTIVE_TINT] ?: true,
             use24HourClock = p[KEY_24H_CLOCK] ?: false,
             ambientTimeoutMinutes = p[KEY_AMBIENT_MINUTES] ?: 5,
@@ -79,6 +81,20 @@ class PreferencesRepository(private val context: Context) {
         syncPrefs.edit().putString(SYNC_KEY_THEME, themeId).apply()
         context.cinemaGlassDataStore.edit { p ->
             p[KEY_BACKDROP_THEME] = themeId
+        }
+    }
+
+    suspend fun setChalkTheme(themeId: String) {
+        syncPrefs.edit().putString(SYNC_KEY_CHALK_THEME, themeId).apply()
+        context.cinemaGlassDataStore.edit { p ->
+            p[KEY_CHALK_THEME] = themeId
+        }
+    }
+
+    suspend fun setOledBlack(enabled: Boolean) {
+        syncPrefs.edit().putBoolean(SYNC_KEY_OLED_BLACK, enabled).apply()
+        context.cinemaGlassDataStore.edit { p ->
+            p[KEY_OLED_BLACK] = enabled
         }
     }
 
@@ -137,10 +153,14 @@ class PreferencesRepository(private val context: Context) {
         const val SYNC_KEY_HOME_OVERRIDE = "home_override_enabled"
         const val SYNC_KEY_BYPASS_UNTIL = "bypass_stock_until_ms"
         const val SYNC_KEY_THEME = "backdrop_theme_id"
+        const val SYNC_KEY_CHALK_THEME = "chalk_theme_id"
+        const val SYNC_KEY_OLED_BLACK = "oled_black"
 
         private val KEY_PINNED = stringPreferencesKey("pinned_packages")
         private val KEY_HIDDEN = stringSetPreferencesKey("hidden_packages")
         private val KEY_BACKDROP_THEME = stringPreferencesKey("backdrop_theme_id")
+        private val KEY_CHALK_THEME = stringPreferencesKey("chalk_theme_id")
+        private val KEY_OLED_BLACK = booleanPreferencesKey("oled_black")
         private val KEY_ADAPTIVE_TINT = booleanPreferencesKey("adaptive_app_tint")
         private val KEY_24H_CLOCK = booleanPreferencesKey("use_24h_clock")
         private val KEY_AMBIENT_MINUTES = intPreferencesKey("ambient_timeout_minutes")

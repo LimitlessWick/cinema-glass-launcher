@@ -13,8 +13,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
@@ -27,12 +29,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cinemaglass.launcher.model.BackdropTheme
-import com.cinemaglass.launcher.ui.theme.CinemaColors
+import com.cinemaglass.launcher.ui.theme.ChalkDustOverlay
+import com.cinemaglass.launcher.ui.theme.ChalkFonts
+import com.cinemaglass.launcher.ui.theme.ChalkUnderline
+import com.cinemaglass.launcher.ui.theme.LocalChalkPalette
 import kotlin.math.roundToInt
 
 @Composable
@@ -42,6 +46,7 @@ fun AmbientModeOverlay(
     dateText: String,
     onWake: () -> Unit
 ) {
+    val palette = LocalChalkPalette.current
     val transition = rememberInfiniteTransition(label = "ambientMotion")
     val zoom by transition.animateFloat(
         initialValue = 1.03f,
@@ -65,13 +70,14 @@ fun AmbientModeOverlay(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF050608))
+            .background(palette.bg)
             .clickable(onClick = onWake)
     ) {
         Image(
             painter = painterResource(id = theme.drawableRes),
             contentDescription = null,
             contentScale = ContentScale.Crop,
+            alpha = if (palette.isLight) 0.25f else 0.72f,
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer {
@@ -84,10 +90,18 @@ fun AmbientModeOverlay(
                 .fillMaxSize()
                 .background(
                     Brush.radialGradient(
-                        colors = listOf(Color(0x33050608), Color(0xBB040508)),
+                        colors = listOf(
+                            palette.bg.copy(alpha = if (palette.isLight) 0.65f else 0.45f),
+                            palette.bg.copy(alpha = if (palette.isLight) 0.92f else 0.88f)
+                        ),
                         radius = 1200f
                     )
                 )
+        )
+        ChalkDustOverlay(
+            chalkColor = palette.chalk,
+            isLight = palette.isLight,
+            oled = palette.oled
         )
         Row(
             modifier = Modifier
@@ -96,16 +110,18 @@ fun AmbientModeOverlay(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text(
-                text = "AMBIENT MODE  ·  ${theme.name.uppercase()}",
-                color = CinemaColors.Ivory.copy(alpha = 0.56f),
-                fontSize = 11.sp,
-                letterSpacing = 1.8.sp
+                text = "CHALKTV  ·  AMBIENT  ·  ${theme.name.uppercase()}",
+                color = palette.chalkMuted,
+                fontFamily = ChalkFonts.Body,
+                fontSize = 12.sp,
+                letterSpacing = 1.6.sp
             )
             Text(
                 text = "PRESS ANY KEY TO WAKE",
-                color = CinemaColors.Ivory.copy(alpha = 0.45f),
-                fontSize = 11.sp,
-                letterSpacing = 1.6.sp
+                color = palette.chalkMuted.copy(alpha = 0.7f),
+                fontFamily = ChalkFonts.Body,
+                fontSize = 12.sp,
+                letterSpacing = 1.4.sp
             )
         }
         Column(
@@ -116,16 +132,19 @@ fun AmbientModeOverlay(
         ) {
             Text(
                 text = clockText.replace(" AM", "").replace(" PM", ""),
-                color = CinemaColors.Ivory.copy(alpha = 0.94f),
-                fontSize = 86.sp,
-                fontWeight = FontWeight.Light,
-                letterSpacing = (-2).sp
+                color = palette.chalk,
+                fontFamily = ChalkFonts.Clock,
+                fontSize = 92.sp,
+                letterSpacing = (-1).sp
             )
+            Spacer(modifier = Modifier.height(2.dp))
+            ChalkUnderline(color = palette.yellow, width = 96.dp, height = 3.5.dp, angleDeg = -0.9f)
+            Spacer(modifier = Modifier.height(10.dp))
             Text(
                 text = dateText,
-                color = CinemaColors.Ivory.copy(alpha = 0.72f),
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Medium,
+                color = palette.chalkMuted,
+                fontFamily = ChalkFonts.Body,
+                fontSize = 15.sp,
                 letterSpacing = 2.0.sp
             )
         }

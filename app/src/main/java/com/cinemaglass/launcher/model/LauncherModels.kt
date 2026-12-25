@@ -130,6 +130,8 @@ data class BackdropTheme(
 enum class LauncherTab(val label: String) {
     HOME("Home"),
     APPS("Apps"),
+    LIVE("Live TV"),
+    INPUTS("Inputs"),
     LIBRARY("Library")
 }
 
@@ -155,6 +157,8 @@ data class LauncherPrefs(
     val pinnedPackages: List<String> = emptyList(),
     val hiddenPackages: Set<String> = emptySet(),
     val backdropThemeId: String = "kyoto",
+    val chalkThemeId: String = "midnight",
+    val oledBlack: Boolean = false,
     val adaptiveAppTint: Boolean = true,
     val use24HourClock: Boolean = false,
     val ambientTimeoutMinutes: Int = 5,

@@ -50,7 +50,8 @@ data class LauncherUiState(
     val appOptionsTarget: TvApp? = null,
     val detailsTarget: WatchNextItem? = null,
     val toastMessage: String? = null,
-    val currentVersionName: String = "1.1.0",
+    val launchingLabel: String? = null,
+    val currentVersionName: String = "2.0.0",
     val updateState: UpdateState = UpdateState.Idle
 ) {
     val activeTheme: BackdropTheme
@@ -70,6 +71,15 @@ data class LauncherUiState(
             val map = visibleApps.associateBy { it.packageName }
             return prefs.pinnedPackages.mapNotNull { map[it] }
         }
+
+    val spotlightApp: TvApp?
+        get() = focusedApp ?: pinnedApps.firstOrNull() ?: visibleApps.firstOrNull()
+
+    val tunerInputs: List<TvInputItem>
+        get() = hdmiInputs.filter { it.typeLabel == "TUNER" }
+
+    val liveTvApps: List<TvApp>
+        get() = visibleApps.filter { SystemController.isLiveTvApp(it.packageName, it.label) }
 
     val filteredDrawerApps: List<TvApp>
         get() = when (appsFilter) {
@@ -103,6 +113,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     @Volatile
     private var lastUpdateCheckMs: Long = 0L
     private var toastClearJob: kotlinx.coroutines.Job? = null
+    private var launchCurtainJob: kotlinx.coroutines.Job? = null
     private var pendingUpdateFile: java.io.File? = null
 
     init {
@@ -155,6 +166,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun onResume() {
         recordUserInteraction()
+        launchCurtainJob?.cancel()
+        _uiState.update { it.copy(launchingLabel = null) }
         viewModelScope.launch {
             _uiState.update {
                 it.copy(
@@ -235,7 +248,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                     if (manual) showToast("Update v${info.versionName} available")
                 } else {
                     _uiState.update { it.copy(updateState = UpdateState.UpToDate) }
-                    if (manual) showToast("Cinema Glass is up to date")
+                    if (manual) showToast("ChalkTV is up to date")
                 }
             }.onFailure { err ->
                 if (manual) {
@@ -262,7 +275,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 pendingUpdateFile = apkFile
                 if (!updateRepo.canInstallPackages()) {
                     _uiState.update { it.copy(updateState = UpdateState.NeedsPermission(info)) }
-                    showToast("Allow Cinema Glass to install updates")
+                    showToast("Allow ChalkTV to install updates")
                     updateRepo.openInstallPermissionSettings()
                 } else {
                     _uiState.update { it.copy(updateState = UpdateState.Available(info)) }
@@ -300,6 +313,11 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 detailsTarget = null
             )
         }
+        if (tab == LauncherTab.INPUTS || tab == LauncherTab.LIVE) {
+            viewModelScope.launch {
+                _uiState.update { it.copy(hdmiInputs = systemController.queryHdmiInputs()) }
+            }
+        }
     }
 
     fun setAppsFilter(filter: AppsFilter) {
@@ -314,11 +332,35 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         _uiState.update { it.copy(focusedApp = app) }
     }
 
-    fun launchApp(app: TvApp) {
+    private fun launchWithCurtain(label: String, errorMsg: String, launcher: () -> Boolean) {
         recordUserInteraction()
-        val ok = appRepo.launchApp(app.packageName)
-        if (!ok) showToast("Could not open ${app.label}")
-        _uiState.update { it.copy(searchOpen = false, appOptionsTarget = null) }
+        launchCurtainJob?.cancel()
+        _uiState.update {
+            it.copy(
+                launchingLabel = label,
+                searchOpen = false,
+                settingsOpen = false,
+                appOptionsTarget = null,
+                detailsTarget = null
+            )
+        }
+        launchCurtainJob = viewModelScope.launch {
+            delay(130L)
+            val ok = launcher()
+            if (!ok) {
+                _uiState.update { it.copy(launchingLabel = null) }
+                showToast(errorMsg)
+            } else {
+                delay(1200L)
+                _uiState.update { it.copy(launchingLabel = null) }
+            }
+        }
+    }
+
+    fun launchApp(app: TvApp) {
+        launchWithCurtain(app.label, "Could not open ${app.label}") {
+            appRepo.launchApp(app.packageName)
+        }
     }
 
     fun openAppInfo(app: TvApp) {
@@ -327,10 +369,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun launchWatchNext(item: WatchNextItem) {
-        recordUserInteraction()
-        val ok = watchNextRepo.launchWatchNext(item)
-        if (!ok) showToast("Could not resume ${item.title}")
-        _uiState.update { it.copy(detailsTarget = null, searchOpen = false) }
+        launchWithCurtain(item.title, "Could not resume ${item.title}") {
+            watchNextRepo.launchWatchNext(item)
+        }
     }
 
     fun openAppOptions(app: TvApp) {
@@ -412,6 +453,15 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         prefsRepo.setBackdropTheme(themeId)
     }
 
+    fun setChalkTheme(themeId: String) = viewModelScope.launch {
+        prefsRepo.setChalkTheme(themeId)
+    }
+
+    fun setOledBlack(enabled: Boolean) = viewModelScope.launch {
+        prefsRepo.setOledBlack(enabled)
+        showToast(if (enabled) "OLED True Black on" else "Chalkboard tint restored")
+    }
+
     fun setDockStyle(style: DockStyle) = viewModelScope.launch {
         prefsRepo.setDockStyle(style.id)
         showToast("Dock style: ${style.label}")
@@ -464,9 +514,14 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun openScreensaverSettings() { systemController.openScreensaverSettings() }
 
     fun launchInput(input: TvInputItem) {
-        _uiState.update { it.copy(settingsOpen = false) }
-        if (!systemController.launchInput(input.id)) {
-            showToast("Could not switch to ${input.label}")
+        launchWithCurtain(input.label, "Could not switch to ${input.label}") {
+            systemController.launchInput(input.id)
+        }
+    }
+
+    fun openLiveTv() {
+        launchWithCurtain("Live TV", "Could not open Live TV") {
+            systemController.openLiveTv(_uiState.value.visibleApps)
         }
     }
 

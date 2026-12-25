@@ -6,7 +6,7 @@
     android:viewportWidth="320"
     android:viewportHeight="180">
 
-    <!-- Deep slate-obsidian background -->
+    <!-- Midnight chalkboard background -->
     <path android:pathData="M0,0h320v180h-320z">
         <aapt:attr name="android:fillColor">
             <gradient
@@ -15,64 +15,80 @@
                 android:startX="0"
                 android:startY="0"
                 android:type="linear">
-                <item android:color="#FF0E131D" android:offset="0.0" />
-                <item android:color="#FF080A0E" android:offset="0.6" />
-                <item android:color="#FF241810" android:offset="1.0" />
+                <item android:color="#FF0E1D3F" android:offset="0.0" />
+                <item android:color="#FF0B1630" android:offset="0.6" />
+                <item android:color="#FF081022" android:offset="1.0" />
             </gradient>
         </aapt:attr>
     </path>
 
-    <!-- Soft warm lantern glow -->
-    <path android:pathData="M240,78m-96,0a96,96 0,1 1,192 0a96,96 0,1 1,-192 0">
+    <!-- Soft chalk-blue & chalk-yellow ambient glows -->
+    <path android:pathData="M82,42m-92,0a92,92 0,1 1,184 0a92,92 0,1 1,-184 0">
         <aapt:attr name="android:fillColor">
             <gradient
-                android:centerX="240"
-                android:centerY="78"
+                android:centerX="82"
+                android:centerY="42"
+                android:gradientRadius="92"
+                android:type="radial">
+                <item android:color="#337FB2FF" android:offset="0.0" />
+                <item android:color="#000B1630" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M248,136m-96,0a96,96 0,1 1,192 0a96,96 0,1 1,-192 0">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:centerX="248"
+                android:centerY="136"
                 android:gradientRadius="96"
                 android:type="radial">
-                <item android:color="#55E69C50" android:offset="0.0" />
-                <item android:color="#1A8A4E24" android:offset="0.55" />
-                <item android:color="#00080A0E" android:offset="1.0" />
+                <item android:color="#2BFFCF70" android:offset="0.0" />
+                <item android:color="#000B1630" android:offset="1.0" />
             </gradient>
         </aapt:attr>
     </path>
 
-    <!-- Minimal floating frosted dock motif -->
-    <path
-        android:fillColor="#26FFFFFF"
-        android:pathData="M62,126h196c8,0 14,6 14,14v2c0,8 -6,14 -14,14H62c-8,0 -14,-6 -14,-14v-2c0,-8 6,-14 14,-14z"
-        android:strokeWidth="1"
-        android:strokeColor="#3DFFFFFF" />
-    <path
-        android:fillColor="#B3F5F2EC"
-        android:pathData="M78,136h18c2,0 4,2 4,4v6c0,2 -2,4 -4,4H78c-2,0 -4,-2 -4,-4v-6c0,-2 2,-4 4,-4z" />
-    <path
-        android:fillColor="#66FFFFFF"
-        android:pathData="M116,136h18c2,0 4,2 4,4v6c0,2 -2,4 -4,4h-18c-2,0 -4,-2 -4,-4v-6c0,-2 2,-4 4,-4z" />
-    <path
-        android:fillColor="#66FFFFFF"
-        android:pathData="M154,136h18c2,0 4,2 4,4v6c0,2 -2,4 -4,4h-18c-2,0 -4,-2 -4,-4v-6c0,-2 2,-4 4,-4z" />
-    <path
-        android:fillColor="#66FFFFFF"
-        android:pathData="M192,136h18c2,0 4,2 4,4v6c0,2 -2,4 -4,4h-18c-2,0 -4,-2 -4,-4v-6c0,-2 2,-4 4,-4z" />
-    <path
-        android:fillColor="#4DE69C50"
-        android:pathData="M230,136h18c2,0 4,2 4,4v6c0,2 -2,4 -4,4h-18c-2,0 -4,-2 -4,-4v-6c0,-2 2,-4 4,-4z" />
-
-    <!-- Abstract cinema aperture emblem -->
+    <!-- Clean dashed-chalk outer frame segments -->
     <path
         android:fillColor="#00000000"
-        android:pathData="M160,44m-24,0a24,24 0,1 1,48 0a24,24 0,1 1,-48 0"
-        android:strokeWidth="2.5"
-        android:strokeColor="#E6F5F2EC" />
-    <path
-        android:fillColor="#F5F2EC"
-        android:pathData="M153,34l18,10l-18,10z" />
+        android:pathData="M18,16h284c4.4,0 8,3.6 8,8v132c0,4.4 -3.6,8 -8,8H18c-4.4,0 -8,-3.6 -8,-8V24c0,-4.4 3.6,-8 8,-8z"
+        android:strokeWidth="1.4"
+        android:strokeColor="#4DE6ECFB" />
 
-    <!-- Subtle hairline accent -->
+    <!-- Chalk play aperture prism (no mascot) -->
     <path
-        android:fillColor="#00000000"
-        android:pathData="M48,96L272,96"
-        android:strokeWidth="1"
-        android:strokeColor="#22FFFFFF" />
+        android:fillColor="#18E6ECFB"
+        android:pathData="M160,56m-24,0a24,24 0,1 1,48 0a24,24 0,1 1,-48 0"
+        android:strokeWidth="2.4"
+        android:strokeColor="#F0E6ECFB" />
+    <path
+        android:fillColor="#F0E6ECFB"
+        android:pathData="M153,45l18,11l-18,11z" />
+
+    <!-- Signature angled chalk-yellow underline -->
+    <path
+        android:fillColor="#FFFFCF70"
+        android:pathData="M122,93L198,90.5L198,94.5L122,97Z" />
+
+    <!-- Minimal floating chalk dock -->
+    <path
+        android:fillColor="#B30A1226"
+        android:pathData="M62,122h196c8,0 14,6 14,14v2c0,8 -6,14 -14,14H62c-8,0 -14,-6 -14,-14v-2c0,-8 6,-14 14,-14z"
+        android:strokeWidth="1.2"
+        android:strokeColor="#55E6ECFB" />
+    <path
+        android:fillColor="#CC7FB2FF"
+        android:pathData="M78,131h18c2,0 4,2 4,4v6c0,2 -2,4 -4,4H78c-2,0 -4,-2 -4,-4v-6c0,-2 2,-4 4,-4z" />
+    <path
+        android:fillColor="#B3FFCF70"
+        android:pathData="M116,131h18c2,0 4,2 4,4v6c0,2 -2,4 -4,4h-18c-2,0 -4,-2 -4,-4v-6c0,-2 2,-4 4,-4z" />
+    <path
+        android:fillColor="#B3FF9EC7"
+        android:pathData="M154,131h18c2,0 4,2 4,4v6c0,2 -2,4 -4,4h-18c-2,0 -4,-2 -4,-4v-6c0,-2 2,-4 4,-4z" />
+    <path
+        android:fillColor="#88E6ECFB"
+        android:pathData="M192,131h18c2,0 4,2 4,4v6c0,2 -2,4 -4,4h-18c-2,0 -4,-2 -4,-4v-6c0,-2 2,-4 4,-4z" />
+    <path
+        android:fillColor="#55E6ECFB"
+        android:pathData="M230,131h18c2,0 4,2 4,4v6c0,2 -2,4 -4,4h-18c-2,0 -4,-2 -4,-4v-6c0,-2 2,-4 4,-4z" />
 </vector>
