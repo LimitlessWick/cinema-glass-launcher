@@ -3,6 +3,7 @@ package com.cinemaglass.launcher.system
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.media.AudioManager
 import android.media.tv.TvContract
 import android.media.tv.TvInputInfo
 import android.media.tv.TvInputManager
@@ -13,6 +14,7 @@ import android.net.NetworkRequest
 import android.provider.Settings
 import android.speech.RecognizerIntent
 import com.cinemaglass.launcher.data.PreferencesRepository
+import com.cinemaglass.launcher.model.AudioState
 import com.cinemaglass.launcher.model.NetworkStatus
 import com.cinemaglass.launcher.model.TvInputItem
 import com.cinemaglass.launcher.service.HomeOverrideAccessibilityService
@@ -53,6 +55,45 @@ class SystemController(
 
     fun openScreensaverSettings(): Boolean =
         startSettings(Settings.ACTION_DREAM_SETTINGS) || startSettings(Settings.ACTION_DISPLAY_SETTINGS)
+
+    fun getAudioState(): AudioState = runCatching {
+        val am = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return AudioState()
+        val maxVol = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+        val vol = am.getStreamVolume(AudioManager.STREAM_MUSIC).coerceIn(0, maxVol)
+        val muted = am.isStreamMute(AudioManager.STREAM_MUSIC)
+        AudioState(volume = vol, maxVolume = maxVol, isMuted = muted)
+    }.getOrDefault(AudioState())
+
+    fun adjustVolume(delta: Int): AudioState {
+        if (delta == 0) return getAudioState()
+        val dir = if (delta > 0) AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER
+        runCatching {
+            val am = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return@runCatching
+            repeat(kotlin.math.abs(delta)) {
+                am.adjustStreamVolume(AudioManager.STREAM_MUSIC, dir, 0)
+            }
+        }
+        return getAudioState()
+    }
+
+    fun toggleMute(): AudioState {
+        runCatching {
+            val am = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return@runCatching
+            am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_TOGGLE_MUTE, 0)
+        }
+        return getAudioState()
+    }
+
+    fun triggerSystemDream(): Boolean {
+        val intent = Intent(Intent.ACTION_MAIN).apply {
+            setClassName("com.android.systemui", "com.android.systemui.Somnambulator")
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        return runCatching {
+            context.startActivity(intent)
+            true
+        }.getOrDefault(false)
+    }
 
     fun isAccessibilityServiceEnabled(): Boolean {
         val expected = ComponentName(context, HomeOverrideAccessibilityService::class.java)

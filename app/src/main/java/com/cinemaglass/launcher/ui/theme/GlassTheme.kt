@@ -115,6 +115,7 @@ fun Modifier.tvGlassFocusable(
     unfocusedBg: Color = Color.Transparent,
     showUnfocusedBorder: Boolean = true,
     showFocusSheen: Boolean = true,
+    focusedBorderColor: Color = Color.Unspecified,
     onFocused: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
     onClick: () -> Unit
@@ -161,6 +162,8 @@ fun Modifier.tvGlassFocusable(
         }
         .let { m ->
             when {
+                isFocused && focusedBorderColor != Color.Unspecified ->
+                    m.border(2.dp, focusedBorderColor, shape)
                 isFocused -> m.border(1.75.dp, GlassColors.SpecularFocusBorderBrush, shape)
                 showUnfocusedBorder -> m.border(1.dp, GlassColors.BorderSubtle, shape)
                 else -> m

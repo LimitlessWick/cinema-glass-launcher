@@ -118,6 +118,41 @@ enum class AppsFilter(val label: String) {
 }
 
 @Immutable
+data class AudioState(
+    val volume: Int = 0,
+    val maxVolume: Int = 15,
+    val isMuted: Boolean = false
+) {
+    val fraction: Float
+        get() = computeFraction(volume, maxVolume, isMuted)
+
+    val percent: Int
+        get() = (fraction * 100f).toInt().coerceIn(0, 100)
+
+    companion object {
+        fun computeFraction(volume: Int, maxVolume: Int, isMuted: Boolean): Float =
+            if (isMuted || maxVolume <= 0) 0f
+            else (volume.toFloat() / maxVolume.toFloat()).coerceIn(0f, 1f)
+    }
+}
+
+enum class WeatherCondition {
+    CLEAR_DAY,
+    CLEAR_NIGHT,
+    PARTLY_CLOUDY,
+    CLOUDY,
+    RAIN,
+    SNOW,
+    STORM
+}
+
+@Immutable
+data class WeatherInfo(
+    val tempF: Int,
+    val condition: WeatherCondition
+)
+
+@Immutable
 data class LauncherPrefs(
     val pinnedPackages: List<String> = emptyList(),
     val hiddenPackages: Set<String> = emptySet(),
@@ -125,5 +160,9 @@ data class LauncherPrefs(
     val homeOverrideEnabled: Boolean = true,
     val dockSeeded: Boolean = false,
     val dockStyle: String = "icons",
-    val autoCheckUpdates: Boolean = true
+    val autoCheckUpdates: Boolean = true,
+    val recentPackages: List<String> = emptyList(),
+    val autoSwitchTabs: Boolean = true,
+    val oledBackdrop: Boolean = false,
+    val showWeather: Boolean = true
 )

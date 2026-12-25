@@ -24,7 +24,7 @@ class UpdateRepository(private val context: Context) {
 
     fun currentVersionName(): String = runCatching {
         context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
-    }.getOrDefault("3.0.0")
+    }.getOrDefault("3.1.0")
 
     fun canInstallPackages(): Boolean = runCatching {
         context.packageManager.canRequestPackageInstalls()

@@ -7,6 +7,7 @@ import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Rect
@@ -25,6 +26,8 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.FileOutputStream
 
 class AppRepository(private val context: Context) {
 
@@ -37,6 +40,7 @@ class AppRepository(private val context: Context) {
     private val pm: PackageManager = context.packageManager
     private val ownPackage = context.packageName
     private val iconCache = mutableMapOf<String, CachedAppVisuals>()
+    private val diskCacheDir = File(context.cacheDir, "app_icons_v1")
 
     /**
      * Emits Unit whenever an app is installed, removed, or updated.
@@ -82,8 +86,9 @@ class AppRepository(private val context: Context) {
             val pkg = ri.activityInfo.packageName
             if (pkg == ownPackage || seen.containsKey(pkg)) continue
             val label = runCatching { ri.loadLabel(pm).toString() }.getOrDefault(pkg)
+            val lastUpdateTime = runCatching { pm.getPackageInfo(pkg, 0).lastUpdateTime }.getOrDefault(0L)
             val visuals = iconCache.getOrPut(pkg) {
-                loadTvVisuals(pkg, ri)
+                loadTvVisuals(pkg, ri, lastUpdateTime)
             }
             seen[pkg] = TvApp(
                 packageName = pkg,
@@ -98,7 +103,32 @@ class AppRepository(private val context: Context) {
         seen.values.sortedWith(compareByDescending<TvApp> { it.isLeanback }.thenBy { it.label.lowercase() })
     }
 
-    private fun loadTvVisuals(pkg: String, ri: ResolveInfo): CachedAppVisuals {
+    private fun loadTvVisuals(pkg: String, ri: ResolveInfo, lastUpdateTime: Long): CachedAppVisuals {
+        val safePkg = pkg.replace(Regex("[^A-Za-z0-9._-]"), "_")
+        val key = cacheKeyFor(pkg, lastUpdateTime)
+        val iconFbFile = File(diskCacheDir, "${key}_icon_fb.png")
+        val iconFile = File(diskCacheDir, "${key}_icon.png")
+        val bannerFile = File(diskCacheDir, "${key}_banner.png")
+        val noBannerMarker = File(diskCacheDir, "${key}_nobanner")
+
+        val hasIconCache = iconFbFile.exists() || iconFile.exists()
+        val hasBannerCache = bannerFile.exists() || noBannerMarker.exists()
+        if (hasIconCache && hasBannerCache) {
+            val isFullBleed = iconFbFile.exists()
+            val cachedIconFile = if (isFullBleed) iconFbFile else iconFile
+            val cachedIcon = runCatching { BitmapFactory.decodeFile(cachedIconFile.absolutePath)?.asImageBitmap() }.getOrNull()
+            if (cachedIcon != null) {
+                val cachedBanner = if (bannerFile.exists()) {
+                    runCatching { BitmapFactory.decodeFile(bannerFile.absolutePath)?.asImageBitmap() }.getOrNull()
+                } else null
+                return CachedAppVisuals(
+                    squareIcon = cachedIcon,
+                    isFullBleedSquare = isFullBleed,
+                    tvBanner = cachedBanner
+                )
+            }
+        }
+
         val appRes = runCatching { pm.getResourcesForApplication(pkg) }.getOrNull()
 
         // 1. Square icon supersampled for crisp 1080p/4K dock tiles (192x192 target)
@@ -118,6 +148,32 @@ class AppRepository(private val context: Context) {
             ?: runCatching { pm.getApplicationBanner(pkg) }.getOrNull()
 
         val tvBanner = rawBanner?.let { renderBannerBitmap(it) }
+
+        // Persist rendered assets to disk cache for instant cold boot
+        runCatching {
+            diskCacheDir.mkdirs()
+            val prefix = "${safePkg}_"
+            val currentPrefix = "${key}_"
+            diskCacheDir.listFiles()?.forEach { file ->
+                if (file.name.startsWith(prefix) && !file.name.startsWith(currentPrefix)) {
+                    file.delete()
+                }
+            }
+            if (squareIcon != null) {
+                val targetIconFile = if (isFullBleed) iconFbFile else iconFile
+                FileOutputStream(targetIconFile).use { out ->
+                    squareIcon.compress(Bitmap.CompressFormat.PNG, 100, out)
+                }
+            }
+            if (tvBanner != null) {
+                FileOutputStream(bannerFile).use { out ->
+                    tvBanner.compress(Bitmap.CompressFormat.PNG, 100, out)
+                }
+                if (noBannerMarker.exists()) noBannerMarker.delete()
+            } else {
+                if (!noBannerMarker.exists()) noBannerMarker.createNewFile()
+            }
+        }
 
         return CachedAppVisuals(
             squareIcon = squareIcon?.asImageBitmap(),
@@ -250,6 +306,11 @@ class AppRepository(private val context: Context) {
         runCatching { pm.queryIntentActivities(intent, 0) }.getOrDefault(emptyList())
 
     companion object {
+        fun cacheKeyFor(packageName: String, lastUpdateTime: Long): String {
+            val safePkg = packageName.replace(Regex("[^A-Za-z0-9._-]"), "_")
+            return "${safePkg}_${lastUpdateTime}"
+        }
+
         private val PREFERRED_PACKAGES = listOf(
             "com.netflix.ninja",
             "com.google.android.youtube.tv",

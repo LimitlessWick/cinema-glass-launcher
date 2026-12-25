@@ -1,7 +1,9 @@
 package com.cinemaglass.launcher.ui.components
 
+import android.view.KeyEvent
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,6 +12,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -20,21 +23,28 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.Bluetooth
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.DisplaySettings
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.SettingsEthernet
 import androidx.compose.material.icons.rounded.SettingsInputHdmi
+import androidx.compose.material.icons.rounded.VolumeOff
+import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material.icons.rounded.WifiOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,12 +52,21 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.cinemaglass.launcher.model.AudioState
 import com.cinemaglass.launcher.model.DockStyle
 import com.cinemaglass.launcher.model.LauncherPrefs
 import com.cinemaglass.launcher.model.NetworkStatus
@@ -57,6 +76,7 @@ import com.cinemaglass.launcher.model.UpdateState
 import com.cinemaglass.launcher.ui.theme.GlassColors
 import com.cinemaglass.launcher.ui.theme.liquidGlassSurface
 import com.cinemaglass.launcher.ui.theme.tvGlassFocusable
+import kotlinx.coroutines.flow.StateFlow
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -66,6 +86,9 @@ fun QuickSettingsDrawerPanel(
     hdmiInputs: List<TvInputItem>,
     accessibilityEnabled: Boolean,
     hiddenApps: List<TvApp>,
+    recentApps: List<TvApp>,
+    sleepTimerMinutesLeft: Int?,
+    audioFlow: StateFlow<AudioState>,
     currentVersionName: String,
     updateState: UpdateState,
     onClose: () -> Unit,
@@ -77,6 +100,14 @@ fun QuickSettingsDrawerPanel(
     onLaunchInput: (TvInputItem) -> Unit,
     onSelectDockStyle: (DockStyle) -> Unit,
     onToggle24h: (Boolean) -> Unit,
+    onAdjustVolume: (Int) -> Unit,
+    onToggleMute: () -> Unit,
+    onCycleSleepTimer: () -> Unit,
+    onToggleOledBackdrop: (Boolean) -> Unit,
+    onToggleAutoSwitchTabs: (Boolean) -> Unit,
+    onToggleShowWeather: (Boolean) -> Unit,
+    onLaunchRecentApp: (TvApp) -> Unit,
+    onOpenRecentAppInfo: (TvApp) -> Unit,
     onToggleHomeOverride: (Boolean) -> Unit,
     onOpenAccessibility: () -> Unit,
     onOpenStockGoogleTv: () -> Unit,
@@ -111,7 +142,7 @@ fun QuickSettingsDrawerPanel(
             .fillMaxHeight()
             .padding(top = 18.dp, bottom = 18.dp, end = 18.dp)
             .liquidGlassSurface(RoundedCornerShape(28.dp), GlassColors.SheetBg)
-            .clickable(enabled = false, onClick = {})
+            .pointerInput(Unit) { detectTapGestures { } }
             .verticalScroll(rememberScrollState())
             .padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -171,6 +202,13 @@ fun QuickSettingsDrawerPanel(
             }
         }
 
+        // Live Volume Bar + Mute (isolated audioFlow collection)
+        VolumeControlCard(
+            audioFlow = audioFlow,
+            onAdjustVolume = onAdjustVolume,
+            onToggleMute = onToggleMute
+        )
+
         // 2-Column Tactile Apple Control Center Squircles
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             ControlSquircle(
@@ -206,6 +244,25 @@ fun QuickSettingsDrawerPanel(
                     Spacer(modifier = Modifier.weight(1f))
                 }
             }
+        }
+
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            ControlSquircle(
+                title = "Sleep Timer",
+                subtitle = sleepTimerMinutesLeft?.let { "${it}m left" } ?: "Off",
+                icon = Icons.Rounded.Bedtime,
+                activeBlue = sleepTimerMinutesLeft != null,
+                onClick = onCycleSleepTimer,
+                modifier = Modifier.weight(1f)
+            )
+            ControlSquircle(
+                title = "Backdrop",
+                subtitle = if (prefs.oledBackdrop) "OLED Black" else "Twilight",
+                icon = Icons.Rounded.DarkMode,
+                activeBlue = prefs.oledBackdrop,
+                onClick = { onToggleOledBackdrop(!prefs.oledBackdrop) },
+                modifier = Modifier.weight(1f)
+            )
         }
 
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -249,6 +306,121 @@ fun QuickSettingsDrawerPanel(
             onClick = onAllSettings,
             modifier = Modifier.fillMaxWidth()
         )
+
+        // Recent Apps strip (quick relaunch or Hold OK for App Info / Force Stop)
+        if (recentApps.isNotEmpty()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .liquidGlassSurface(RoundedCornerShape(20.dp), Color(0x18FFFFFF))
+                    .padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Recent Apps",
+                        color = GlassColors.TextPrimary,
+                        fontFamily = FontFamily.SansSerif,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = "Hold OK · Force Stop",
+                        color = GlassColors.TextSecondary.copy(alpha = 0.72f),
+                        fontFamily = FontFamily.SansSerif,
+                        fontSize = 10.sp
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    val items = recentApps.take(4)
+                    items.forEach { app ->
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(58.dp)
+                                .tvGlassFocusable(
+                                    cornerRadius = 14.dp,
+                                    focusedScale = 1.07f,
+                                    focusedBg = GlassColors.TileFocusedBg,
+                                    unfocusedBg = GlassColors.TileBg,
+                                    showFocusSheen = true,
+                                    onLongClick = { onOpenRecentAppInfo(app) },
+                                    onClick = { onLaunchRecentApp(app) }
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            when {
+                                app.squareIcon != null && app.isFullBleedSquare -> Image(
+                                    bitmap = app.squareIcon,
+                                    contentDescription = app.label,
+                                    contentScale = ContentScale.Crop,
+                                    filterQuality = FilterQuality.Medium,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                                app.squareIcon != null -> Image(
+                                    bitmap = app.squareIcon,
+                                    contentDescription = app.label,
+                                    contentScale = ContentScale.Fit,
+                                    filterQuality = FilterQuality.Medium,
+                                    modifier = Modifier.fillMaxSize().padding(6.dp)
+                                )
+                                app.tvBanner != null -> Image(
+                                    bitmap = app.tvBanner,
+                                    contentDescription = app.label,
+                                    contentScale = ContentScale.Fit,
+                                    filterQuality = FilterQuality.Medium,
+                                    modifier = Modifier.fillMaxSize().padding(4.dp)
+                                )
+                                else -> Text(
+                                    text = app.label.take(2).uppercase(),
+                                    color = GlassColors.TextPrimary,
+                                    fontFamily = FontFamily.SansSerif,
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                        }
+                    }
+                    repeat(4 - items.size) {
+                        Spacer(modifier = Modifier.weight(1f))
+                    }
+                }
+            }
+        }
+
+        // Compact Launcher Behavior toggles
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .liquidGlassSurface(RoundedCornerShape(20.dp), Color(0x18FFFFFF))
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                text = "Launcher",
+                color = GlassColors.TextPrimary,
+                fontFamily = FontFamily.SansSerif,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+            CompactToggleRow(
+                title = "Auto-Switch Tabs",
+                checked = prefs.autoSwitchTabs,
+                onToggle = onToggleAutoSwitchTabs
+            )
+            CompactToggleRow(
+                title = "Weather in Top Bar",
+                checked = prefs.showWeather,
+                onToggle = onToggleShowWeather
+            )
+        }
 
         // Home Button Override card
         Column(
@@ -418,6 +590,135 @@ fun QuickSettingsDrawerPanel(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun VolumeControlCard(
+    audioFlow: StateFlow<AudioState>,
+    onAdjustVolume: (Int) -> Unit,
+    onToggleMute: () -> Unit
+) {
+    val audio by audioFlow.collectAsStateWithLifecycle()
+    val muteTint = if (audio.isMuted) GlassColors.AppleRed else Color.White
+    val muteBg = if (audio.isMuted) GlassColors.AppleRed.copy(alpha = 0.25f) else Color(0x20FFFFFF)
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .liquidGlassSurface(RoundedCornerShape(20.dp), Color(0x18FFFFFF))
+            .padding(horizontal = 10.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        // Mute toggle circle
+        Box(
+            modifier = Modifier
+                .size(34.dp)
+                .tvGlassFocusable(
+                    isCircle = true,
+                    focusedScale = 1.08f,
+                    focusedBg = if (audio.isMuted) GlassColors.AppleRed.copy(alpha = 0.45f) else GlassColors.TileFocusedBg,
+                    unfocusedBg = muteBg,
+                    showFocusSheen = false,
+                    onClick = onToggleMute
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = if (audio.isMuted) Icons.Rounded.VolumeOff else Icons.Rounded.VolumeUp,
+                contentDescription = if (audio.isMuted) "Unmute" else "Mute",
+                tint = muteTint,
+                modifier = Modifier.size(17.dp)
+            )
+        }
+
+        // Decrement button
+        Box(
+            modifier = Modifier
+                .size(28.dp)
+                .tvGlassFocusable(
+                    isCircle = true,
+                    focusedScale = 1.08f,
+                    focusedBg = GlassColors.TileFocusedBg,
+                    unfocusedBg = Color(0x1AFFFFFF),
+                    showFocusSheen = false,
+                    onClick = { onAdjustVolume(-1) }
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(Icons.Rounded.Remove, contentDescription = "Volume Down", tint = Color.White, modifier = Modifier.size(15.dp))
+        }
+
+        // Interactive D-pad Left/Right volume bar (OK toggles Mute)
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .height(34.dp)
+                .tvGlassFocusable(
+                    cornerRadius = 999.dp,
+                    focusedScale = 1.03f,
+                    focusedBg = Color(0x26FFFFFF),
+                    unfocusedBg = Color(0x18FFFFFF),
+                    showFocusSheen = false,
+                    onClick = onToggleMute
+                )
+                .onPreviewKeyEvent { ev ->
+                    if (ev.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                    when (ev.nativeKeyEvent.keyCode) {
+                        KeyEvent.KEYCODE_DPAD_LEFT -> {
+                            onAdjustVolume(-1)
+                            true
+                        }
+                        KeyEvent.KEYCODE_DPAD_RIGHT -> {
+                            onAdjustVolume(+1)
+                            true
+                        }
+                        else -> false
+                    }
+                },
+            contentAlignment = Alignment.CenterStart
+        ) {
+            val fraction = audio.fraction
+            if (fraction > 0f) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(fraction.coerceIn(0.04f, 1f))
+                        .fillMaxHeight()
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(GlassColors.ActivePill.copy(alpha = 0.88f))
+                )
+            }
+            Text(
+                text = if (audio.isMuted) "Muted" else "${audio.percent}%",
+                color = if (audio.isMuted || fraction < 0.45f) GlassColors.TextPrimary else GlassColors.TextOnLight,
+                style = TextStyle(
+                    fontFamily = FontFamily.SansSerif,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    fontFeatureSettings = "tnum"
+                ),
+                modifier = Modifier
+                    .align(Alignment.Center)
+            )
+        }
+
+        // Increment button
+        Box(
+            modifier = Modifier
+                .size(28.dp)
+                .tvGlassFocusable(
+                    isCircle = true,
+                    focusedScale = 1.08f,
+                    focusedBg = GlassColors.TileFocusedBg,
+                    unfocusedBg = Color(0x1AFFFFFF),
+                    showFocusSheen = false,
+                    onClick = { onAdjustVolume(+1) }
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(Icons.Rounded.Add, contentDescription = "Volume Up", tint = Color.White, modifier = Modifier.size(15.dp))
         }
     }
 }

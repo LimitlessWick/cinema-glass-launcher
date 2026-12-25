@@ -1,27 +1,38 @@
 package com.cinemaglass.launcher.ui.components
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -41,7 +52,10 @@ import com.cinemaglass.launcher.ui.theme.tvGlassFocusable
 fun AppDock(
     apps: List<TvApp>,
     dockStyle: DockStyle,
-    firstTileFocusRequester: FocusRequester?,
+    focusTargetPkgProvider: () -> String?,
+    focusRequestTick: Long,
+    reorderingPackage: String?,
+    onFinishReorder: () -> Unit,
     onFocusApp: (TvApp) -> Unit,
     onLaunchApp: (TvApp) -> Unit,
     onOpenAppOptions: (TvApp) -> Unit,
@@ -59,12 +73,78 @@ fun AppDock(
         label = "dockTileH"
     )
 
-    Box(
+    val listState = rememberLazyListState()
+    val tileRequesters = remember { mutableMapOf<String, FocusRequester>() }
+    val allAppsRequester = remember { FocusRequester() }
+
+    LaunchedEffect(apps) {
+        val validKeys = apps.map { it.packageName }.toSet()
+        tileRequesters.keys.retainAll(validKeys)
+    }
+
+    LaunchedEffect(focusRequestTick) {
+        if (focusRequestTick <= 0L) return@LaunchedEffect
+        val targetPkg = reorderingPackage ?: focusTargetPkgProvider()
+        val idx = if (targetPkg != null) apps.indexOfFirst { it.packageName == targetPkg } else -1
+        if (idx >= 0) {
+            val isVisible = listState.layoutInfo.visibleItemsInfo.any { it.index == idx }
+            if (!isVisible) {
+                runCatching { listState.scrollToItem(idx) }
+            }
+            val key = apps[idx].packageName
+            runCatching { tileRequesters[key]?.requestFocus() }
+        } else if (apps.isNotEmpty()) {
+            runCatching { tileRequesters[apps.first().packageName]?.requestFocus() }
+        } else {
+            runCatching { allAppsRequester.requestFocus() }
+        }
+    }
+
+    LaunchedEffect(reorderingPackage, apps) {
+        val targetPkg = reorderingPackage ?: return@LaunchedEffect
+        val idx = apps.indexOfFirst { it.packageName == targetPkg }
+        if (idx >= 0) {
+            runCatching { listState.animateScrollToItem(idx) }
+            runCatching { tileRequesters[targetPkg]?.requestFocus() }
+        }
+    }
+
+    val movingApp = if (reorderingPackage != null) {
+        apps.firstOrNull { it.packageName == reorderingPackage }
+    } else null
+
+    Column(
         modifier = modifier
             .fillMaxWidth()
             .padding(bottom = 4.dp),
-        contentAlignment = Alignment.Center
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        AnimatedVisibility(
+            visible = movingApp != null,
+            enter = fadeIn(tween(90)),
+            exit = fadeOut(tween(80))
+        ) {
+            if (movingApp != null) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(GlassColors.AppleBlue.copy(alpha = 0.90f))
+                            .padding(horizontal = 16.dp, vertical = 6.dp)
+                    ) {
+                        Text(
+                            text = "◀ ▶  Moving ${movingApp.label}  ·  OK to drop",
+                            color = Color.White,
+                            fontFamily = FontFamily.SansSerif,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
+            }
+        }
+
         Box(
             modifier = Modifier.liquidGlassSurface(
                 shape = RoundedCornerShape(26.dp),
@@ -72,26 +152,34 @@ fun AppDock(
             )
         ) {
             LazyRow(
+                state = listState,
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                itemsIndexed(apps, key = { _, app -> app.packageName }) { index, app ->
+                itemsIndexed(apps, key = { _, app -> app.packageName }) { _, app ->
+                    val isGrabbed = app.packageName == reorderingPackage
+                    val requester = tileRequesters.getOrPut(app.packageName) { FocusRequester() }
                     val tileMod = Modifier
+                        .animateItem(
+                            fadeInSpec = null,
+                            placementSpec = tween(durationMillis = 140, easing = FastOutSlowInEasing),
+                            fadeOutSpec = null
+                        )
                         .size(width = tileW, height = tileH)
-                        .let { m ->
-                            if (index == 0 && firstTileFocusRequester != null) {
-                                m.focusRequester(firstTileFocusRequester)
-                            } else m
-                        }
+                        .focusRequester(requester)
                         .tvGlassFocusable(
                             cornerRadius = 15.dp,
-                            focusedScale = 1.09f,
+                            focusedScale = if (isGrabbed) 1.12f else 1.09f,
                             unfocusedBg = GlassColors.TileBg,
                             showFocusSheen = true,
+                            focusedBorderColor = if (isGrabbed) GlassColors.AppleBlue else Color.Unspecified,
                             onFocused = { onFocusApp(app) },
-                            onLongClick = { onOpenAppOptions(app) },
-                            onClick = { onLaunchApp(app) }
+                            onLongClick = { if (reorderingPackage == null) onOpenAppOptions(app) },
+                            onClick = {
+                                if (reorderingPackage != null) onFinishReorder()
+                                else onLaunchApp(app)
+                            }
                         )
 
                     Box(modifier = tileMod, contentAlignment = Alignment.Center) {
@@ -103,18 +191,17 @@ fun AppDock(
                     Box(
                         modifier = Modifier
                             .size(width = tileH, height = tileH)
-                            .let { m ->
-                                if (apps.isEmpty() && firstTileFocusRequester != null) {
-                                    m.focusRequester(firstTileFocusRequester)
-                                } else m
-                            }
+                            .focusRequester(allAppsRequester)
                             .tvGlassFocusable(
                                 cornerRadius = 15.dp,
                                 focusedScale = 1.09f,
                                 focusedBg = Color(0x36FFFFFF),
                                 unfocusedBg = Color(0x1EFFFFFF),
                                 showFocusSheen = true,
-                                onClick = onOpenAllApps
+                                onClick = {
+                                    if (reorderingPackage != null) onFinishReorder()
+                                    else onOpenAllApps()
+                                }
                             ),
                         contentAlignment = Alignment.Center
                     ) {

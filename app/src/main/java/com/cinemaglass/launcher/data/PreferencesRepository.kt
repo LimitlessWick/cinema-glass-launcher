@@ -30,7 +30,11 @@ class PreferencesRepository(private val context: Context) {
             homeOverrideEnabled = p[KEY_HOME_OVERRIDE] ?: true,
             dockSeeded = p[KEY_DOCK_SEEDED] ?: false,
             dockStyle = p[KEY_DOCK_STYLE] ?: "icons",
-            autoCheckUpdates = p[KEY_AUTO_UPDATES] ?: true
+            autoCheckUpdates = p[KEY_AUTO_UPDATES] ?: true,
+            recentPackages = decodeList(p[KEY_RECENT]),
+            autoSwitchTabs = p[KEY_AUTO_SWITCH_TABS] ?: true,
+            oledBackdrop = p[KEY_OLED_BACKDROP] ?: false,
+            showWeather = p[KEY_SHOW_WEATHER] ?: true
         )
     }
 
@@ -95,6 +99,31 @@ class PreferencesRepository(private val context: Context) {
         }
     }
 
+    suspend fun recordRecentApp(packageName: String) {
+        context.cinemaGlassDataStore.edit { p ->
+            val updated = recordRecentList(decodeList(p[KEY_RECENT]), packageName)
+            p[KEY_RECENT] = updated.joinToString(",")
+        }
+    }
+
+    suspend fun setAutoSwitchTabs(enabled: Boolean) {
+        context.cinemaGlassDataStore.edit { p ->
+            p[KEY_AUTO_SWITCH_TABS] = enabled
+        }
+    }
+
+    suspend fun setOledBackdrop(enabled: Boolean) {
+        context.cinemaGlassDataStore.edit { p ->
+            p[KEY_OLED_BACKDROP] = enabled
+        }
+    }
+
+    suspend fun setShowWeather(enabled: Boolean) {
+        context.cinemaGlassDataStore.edit { p ->
+            p[KEY_SHOW_WEATHER] = enabled
+        }
+    }
+
     fun setBypassStockUntil(epochMs: Long) {
         syncPrefs.edit().putLong(SYNC_KEY_BYPASS_UNTIL, epochMs).apply()
     }
@@ -114,6 +143,15 @@ class PreferencesRepository(private val context: Context) {
         private val KEY_DOCK_SEEDED = booleanPreferencesKey("dock_seeded")
         private val KEY_DOCK_STYLE = stringPreferencesKey("dock_style")
         private val KEY_AUTO_UPDATES = booleanPreferencesKey("auto_check_updates")
+        private val KEY_RECENT = stringPreferencesKey("recent_packages")
+        private val KEY_AUTO_SWITCH_TABS = booleanPreferencesKey("auto_switch_tabs")
+        private val KEY_OLED_BACKDROP = booleanPreferencesKey("oled_backdrop")
+        private val KEY_SHOW_WEATHER = booleanPreferencesKey("show_weather")
+
+        fun recordRecentList(current: List<String>, packageName: String, maxCount: Int = 4): List<String> {
+            if (packageName.isBlank() || maxCount <= 0) return emptyList()
+            return (listOf(packageName) + current.filterNot { it == packageName }).take(maxCount)
+        }
 
         fun togglePinnedList(current: List<String>, packageName: String): List<String> {
             return if (packageName in current) {

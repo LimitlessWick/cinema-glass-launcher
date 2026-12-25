@@ -8,7 +8,9 @@ import com.cinemaglass.launcher.data.AppRepository
 import com.cinemaglass.launcher.data.PreferencesRepository
 import com.cinemaglass.launcher.data.UpdateRepository
 import com.cinemaglass.launcher.data.WatchNextRepository
+import com.cinemaglass.launcher.data.WeatherRepository
 import com.cinemaglass.launcher.model.AppsFilter
+import com.cinemaglass.launcher.model.AudioState
 import com.cinemaglass.launcher.model.DockStyle
 import com.cinemaglass.launcher.model.LauncherPrefs
 import com.cinemaglass.launcher.model.LauncherTab
@@ -18,6 +20,7 @@ import com.cinemaglass.launcher.model.TvInputItem
 import com.cinemaglass.launcher.model.UpdateState
 import com.cinemaglass.launcher.model.WatchNextItem
 import com.cinemaglass.launcher.model.WatchNextState
+import com.cinemaglass.launcher.model.WeatherInfo
 import com.cinemaglass.launcher.system.SystemController
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -37,10 +40,12 @@ data class LauncherUiState(
     val visibleApps: List<TvApp> = emptyList(),
     val hiddenApps: List<TvApp> = emptyList(),
     val pinnedApps: List<TvApp> = emptyList(),
+    val recentApps: List<TvApp> = emptyList(),
     val filteredDrawerApps: List<TvApp> = emptyList(),
     val liveTvApps: List<TvApp> = emptyList(),
     val watchNextState: WatchNextState = WatchNextState.Empty,
     val watchNextItems: List<WatchNextItem> = emptyList(),
+    val watchNextByPackage: Map<String, WatchNextItem> = emptyMap(),
     val prefs: LauncherPrefs = LauncherPrefs(),
     val networkStatus: NetworkStatus = NetworkStatus.WIFI,
     val accessibilityEnabled: Boolean = false,
@@ -53,8 +58,12 @@ data class LauncherUiState(
     val settingsOpen: Boolean = false,
     val appOptionsTarget: TvApp? = null,
     val detailsTarget: WatchNextItem? = null,
+    val reorderingPackage: String? = null,
+    val sleepTimerMinutesLeft: Int? = null,
+    val sleepBlankActive: Boolean = false,
+    val dockFocusRequestTick: Long = 0L,
     val toastMessage: String? = null,
-    val currentVersionName: String = "3.0.0",
+    val currentVersionName: String = "3.1.0",
     val updateState: UpdateState = UpdateState.Idle
 ) {
     val activeDockStyle: DockStyle
@@ -67,6 +76,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val appRepo = AppRepository(application)
     private val watchNextRepo = WatchNextRepository(application)
     private val updateRepo = UpdateRepository(application)
+    private val weatherRepo = WeatherRepository()
     private val systemController = SystemController(application, prefsRepo)
 
     private val _uiState = MutableStateFlow(
@@ -74,15 +84,36 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     )
     val uiState: StateFlow<LauncherUiState> = _uiState.asStateFlow()
 
-    // High-frequency isolated flows so D-pad focus hops & clock ticks never recompose the root UI
+    // High-frequency isolated flows so D-pad focus hops, clock ticks, weather & volume never recompose the root UI
     private val _focusedApp = MutableStateFlow<TvApp?>(null)
     val focusedApp: StateFlow<TvApp?> = _focusedApp.asStateFlow()
 
     private val _clockText = MutableStateFlow("")
     val clockText: StateFlow<String> = _clockText.asStateFlow()
 
+    private val _weather = MutableStateFlow<WeatherInfo?>(null)
+    val weather: StateFlow<WeatherInfo?> = _weather.asStateFlow()
+
+    private val _audioState = MutableStateFlow(systemController.getAudioState())
+    val audioState: StateFlow<AudioState> = _audioState.asStateFlow()
+
+    @Volatile
+    var lastFocusedDockPkg: String? = null
+        private set
+
     @Volatile
     private var lastUpdateCheckMs: Long = 0L
+
+    @Volatile
+    private var lastWeatherFetchMs: Long = 0L
+
+    @Volatile
+    private var sleepEndEpochMs: Long? = null
+
+    @Volatile
+    private var dreamTriggeredAtMs: Long = 0L
+
+    private var initialDockFocusSent: Boolean = false
     private var toastClearJob: Job? = null
     private var pendingUpdateFile: File? = null
 
@@ -103,8 +134,12 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             refreshAll()
             delay(2500L)
-            if (_uiState.value.prefs.autoCheckUpdates) {
+            val s = _uiState.value
+            if (s.prefs.autoCheckUpdates) {
                 checkForUpdates(manual = false)
+            }
+            if (s.prefs.showWeather) {
+                refreshWeather(force = false)
             }
         }
         viewModelScope.launch {
@@ -112,13 +147,48 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 refreshAppsAndWatchNext()
             }
         }
-        // Lightweight clock & throttled 6-hour update check ticker
+        // Lightweight clock, sleep timer, weather (30m) & OTA update (6h) ticker
         viewModelScope.launch {
             while (true) {
                 val state = _uiState.value
                 updateClock(state.prefs.use24HourClock)
+
+                val endMs = sleepEndEpochMs
+                if (endMs != null) {
+                    val remainingMs = endMs - System.currentTimeMillis()
+                    if (remainingMs <= 0L) {
+                        sleepEndEpochMs = null
+                        dreamTriggeredAtMs = System.currentTimeMillis()
+                        _uiState.update {
+                            it.copy(
+                                sleepTimerMinutesLeft = null,
+                                sleepBlankActive = true,
+                                reorderingPackage = null,
+                                settingsOpen = false,
+                                searchOpen = false,
+                                appOptionsTarget = null,
+                                detailsTarget = null
+                            )
+                        }
+                        systemController.triggerSystemDream()
+                    } else {
+                        val minsLeft = ((remainingMs + 59_999L) / 60_000L).toInt().coerceAtLeast(1)
+                        if (state.sleepTimerMinutesLeft != minsLeft) {
+                            _uiState.update { it.copy(sleepTimerMinutesLeft = minsLeft) }
+                        }
+                    }
+                }
+
+                val now = System.currentTimeMillis()
+                if (state.prefs.showWeather &&
+                    state.networkStatus != NetworkStatus.OFFLINE &&
+                    now - lastWeatherFetchMs > WEATHER_REFRESH_INTERVAL_MS
+                ) {
+                    refreshWeather(force = false)
+                }
+
                 if (state.prefs.autoCheckUpdates &&
-                    System.currentTimeMillis() - lastUpdateCheckMs > UPDATE_CHECK_INTERVAL_MS
+                    now - lastUpdateCheckMs > UPDATE_CHECK_INTERVAL_MS
                 ) {
                     checkForUpdates(manual = false)
                 }
@@ -137,6 +207,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         val hiddenList = state.allApps.filter { it.packageName in hidden }
         val byPkg = visible.associateBy { it.packageName }
         val pinned = state.prefs.pinnedPackages.mapNotNull { byPkg[it] }
+        val recent = state.prefs.recentPackages.mapNotNull { byPkg[it] }.take(4)
         val filtered = when (state.appsFilter) {
             AppsFilter.ALL -> visible
             AppsFilter.TV -> visible.filter { it.isLeanback }
@@ -145,19 +216,31 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         val liveApps = visible.filter { SystemController.isLiveTvApp(it.packageName, it.label) }
         val tuners = state.hdmiInputs.filter { it.typeLabel == "TUNER" }
         val wnItems = (state.watchNextState as? WatchNextState.Loaded)?.items.orEmpty()
+        val wnByPkg = linkedMapOf<String, WatchNextItem>()
+        for (item in wnItems) {
+            if (item.providerPackage.isNotBlank() && !wnByPkg.containsKey(item.providerPackage)) {
+                wnByPkg[item.providerPackage] = item
+            }
+        }
 
         return state.copy(
             visibleApps = visible,
             hiddenApps = hiddenList,
             pinnedApps = pinned,
+            recentApps = recent,
             filteredDrawerApps = filtered,
             liveTvApps = liveApps,
             tunerInputs = tuners,
-            watchNextItems = wnItems
+            watchNextItems = wnItems,
+            watchNextByPackage = wnByPkg
         )
     }
 
     fun onResume() {
+        _audioState.value = systemController.getAudioState()
+        if (_uiState.value.sleepBlankActive && System.currentTimeMillis() - dreamTriggeredAtMs > 5_000L) {
+            wakeFromSleep()
+        }
         viewModelScope.launch {
             val inputs = systemController.queryHdmiInputs()
             val acc = systemController.isAccessibilityServiceEnabled()
@@ -194,7 +277,15 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         updateStateRecomputed { it.copy(allApps = apps) }
         if (_focusedApp.value == null) {
             val s = _uiState.value
-            _focusedApp.value = s.pinnedApps.firstOrNull() ?: s.visibleApps.firstOrNull()
+            val initial = s.pinnedApps.firstOrNull() ?: s.visibleApps.firstOrNull()
+            _focusedApp.value = initial
+            if (initial != null && initial.packageName in s.prefs.pinnedPackages) {
+                lastFocusedDockPkg = initial.packageName
+            }
+        }
+        if (!initialDockFocusSent && apps.isNotEmpty() && _uiState.value.activeTab == LauncherTab.HOME) {
+            initialDockFocusSent = true
+            _uiState.update { it.copy(dockFocusRequestTick = it.dockFocusRequestTick + 1L) }
         }
         refreshWatchNext(apps)
     }
@@ -203,6 +294,18 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         val labels = apps.associate { it.packageName to it.label }
         val wn = watchNextRepo.loadWatchNext(labels)
         updateStateRecomputed { it.copy(watchNextState = wn) }
+    }
+
+    private fun refreshWeather(force: Boolean) {
+        val now = System.currentTimeMillis()
+        if (!force && now - lastWeatherFetchMs < WEATHER_REFRESH_INTERVAL_MS) return
+        lastWeatherFetchMs = now
+        viewModelScope.launch {
+            val info = weatherRepo.fetchCurrentWeather()
+            if (info != null) {
+                _weather.value = info
+            }
+        }
     }
 
     private fun updateClock(use24h: Boolean) {
@@ -276,14 +379,20 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         updateRepo.openInstallPermissionSettings()
     }
 
-    fun selectTab(tab: LauncherTab) {
+    fun selectTab(tab: LauncherTab, moveFocusToContent: Boolean = false) {
         _uiState.update {
             it.copy(
                 activeTab = tab,
                 searchOpen = false,
                 settingsOpen = false,
                 appOptionsTarget = null,
-                detailsTarget = null
+                detailsTarget = null,
+                reorderingPackage = null,
+                dockFocusRequestTick = if (tab == LauncherTab.HOME && moveFocusToContent) {
+                    it.dockFocusRequestTick + 1L
+                } else {
+                    it.dockFocusRequestTick
+                }
             )
         }
         if (tab == LauncherTab.INPUTS || tab == LauncherTab.LIVE) {
@@ -302,29 +411,45 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         if (_focusedApp.value?.packageName != app.packageName) {
             _focusedApp.value = app
         }
+        if (app.packageName in _uiState.value.prefs.pinnedPackages) {
+            lastFocusedDockPkg = app.packageName
+        }
     }
 
     fun launchApp(app: TvApp) {
-        _uiState.update { it.copy(searchOpen = false, appOptionsTarget = null) }
-        if (!appRepo.launchApp(app.packageName)) {
+        _uiState.update {
+            it.copy(
+                searchOpen = false,
+                settingsOpen = false,
+                appOptionsTarget = null,
+                reorderingPackage = null
+            )
+        }
+        if (appRepo.launchApp(app.packageName)) {
+            viewModelScope.launch { prefsRepo.recordRecentApp(app.packageName) }
+        } else {
             showToast("Could not open ${app.label}")
         }
     }
 
     fun openAppInfo(app: TvApp) {
         appRepo.openAppInfo(app.packageName)
-        _uiState.update { it.copy(appOptionsTarget = null) }
+        _uiState.update { it.copy(appOptionsTarget = null, settingsOpen = false) }
     }
 
     fun launchWatchNext(item: WatchNextItem) {
-        _uiState.update { it.copy(detailsTarget = null, searchOpen = false) }
-        if (!watchNextRepo.launchWatchNext(item)) {
+        _uiState.update { it.copy(detailsTarget = null, searchOpen = false, reorderingPackage = null) }
+        if (watchNextRepo.launchWatchNext(item)) {
+            if (item.providerPackage.isNotBlank()) {
+                viewModelScope.launch { prefsRepo.recordRecentApp(item.providerPackage) }
+            }
+        } else {
             showToast("Could not resume ${item.title}")
         }
     }
 
     fun openAppOptions(app: TvApp) {
-        _uiState.update { it.copy(appOptionsTarget = app) }
+        _uiState.update { it.copy(appOptionsTarget = app, reorderingPackage = null) }
     }
 
     fun openDetails(item: WatchNextItem) {
@@ -338,7 +463,13 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 searchQuery = if (open) it.searchQuery else "",
                 settingsOpen = if (open) false else it.settingsOpen,
                 appOptionsTarget = null,
-                detailsTarget = null
+                detailsTarget = null,
+                reorderingPackage = null,
+                dockFocusRequestTick = if (!open && it.activeTab == LauncherTab.HOME) {
+                    it.dockFocusRequestTick + 1L
+                } else {
+                    it.dockFocusRequestTick
+                }
             )
         }
     }
@@ -348,13 +479,22 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun toggleSettings(open: Boolean) {
+        if (open) {
+            _audioState.value = systemController.getAudioState()
+        }
         _uiState.update {
             it.copy(
                 settingsOpen = open,
                 searchOpen = if (open) false else it.searchOpen,
                 appOptionsTarget = null,
                 detailsTarget = null,
-                accessibilityEnabled = if (open) systemController.isAccessibilityServiceEnabled() else it.accessibilityEnabled
+                reorderingPackage = null,
+                accessibilityEnabled = if (open) systemController.isAccessibilityServiceEnabled() else it.accessibilityEnabled,
+                dockFocusRequestTick = if (!open && it.activeTab == LauncherTab.HOME) {
+                    it.dockFocusRequestTick + 1L
+                } else {
+                    it.dockFocusRequestTick
+                }
             )
         }
     }
@@ -362,31 +502,114 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun dismissOverlays(): Boolean {
         val s = _uiState.value
         return when {
-            s.appOptionsTarget != null -> { _uiState.update { it.copy(appOptionsTarget = null) }; true }
-            s.detailsTarget != null -> { _uiState.update { it.copy(detailsTarget = null) }; true }
+            s.sleepBlankActive -> { wakeFromSleep(); true }
+            s.reorderingPackage != null -> { finishReordering(); true }
+            s.appOptionsTarget != null -> {
+                _uiState.update {
+                    it.copy(
+                        appOptionsTarget = null,
+                        dockFocusRequestTick = if (it.activeTab == LauncherTab.HOME) it.dockFocusRequestTick + 1L else it.dockFocusRequestTick
+                    )
+                }
+                true
+            }
+            s.detailsTarget != null -> {
+                _uiState.update {
+                    it.copy(
+                        detailsTarget = null,
+                        dockFocusRequestTick = if (it.activeTab == LauncherTab.HOME) it.dockFocusRequestTick + 1L else it.dockFocusRequestTick
+                    )
+                }
+                true
+            }
             s.searchOpen -> { toggleSearch(false); true }
             s.settingsOpen -> { toggleSettings(false); true }
-            s.activeTab != LauncherTab.HOME -> { selectTab(LauncherTab.HOME); true }
+            s.activeTab != LauncherTab.HOME -> { selectTab(LauncherTab.HOME, moveFocusToContent = true); true }
             else -> false
         }
+    }
+
+    fun startReordering(pkg: String) {
+        lastFocusedDockPkg = pkg
+        _uiState.update {
+            it.copy(
+                appOptionsTarget = null,
+                activeTab = LauncherTab.HOME,
+                reorderingPackage = pkg,
+                dockFocusRequestTick = it.dockFocusRequestTick + 1L
+            )
+        }
+    }
+
+    fun finishReordering() {
+        _uiState.update {
+            it.copy(
+                reorderingPackage = null,
+                dockFocusRequestTick = it.dockFocusRequestTick + 1L
+            )
+        }
+        showToast("Dock order saved")
     }
 
     fun togglePinned(pkg: String, label: String) = viewModelScope.launch {
         val wasPinned = pkg in _uiState.value.prefs.pinnedPackages
         prefsRepo.togglePinned(pkg)
-        _uiState.update { it.copy(appOptionsTarget = null) }
+        _uiState.update {
+            it.copy(
+                appOptionsTarget = null,
+                reorderingPackage = if (wasPinned && it.reorderingPackage == pkg) null else it.reorderingPackage,
+                dockFocusRequestTick = if (it.activeTab == LauncherTab.HOME) it.dockFocusRequestTick + 1L else it.dockFocusRequestTick
+            )
+        }
         showToast(if (wasPinned) "Removed $label from dock" else "Pinned $label to dock")
     }
 
-    fun reorderPinned(pkg: String, direction: Int) = viewModelScope.launch {
-        prefsRepo.reorderPinned(pkg, direction)
+    fun reorderPinned(pkg: String, direction: Int) {
+        // Optimistic update so rapid D-pad Left/Right moves tiles instantaneously at 60fps
+        updateStateRecomputed { s ->
+            val updated = PreferencesRepository.reorderPinnedList(s.prefs.pinnedPackages, pkg, direction)
+            s.copy(prefs = s.prefs.copy(pinnedPackages = updated))
+        }
+        viewModelScope.launch {
+            prefsRepo.reorderPinned(pkg, direction)
+        }
     }
 
     fun toggleHidden(pkg: String, label: String) = viewModelScope.launch {
         val wasHidden = pkg in _uiState.value.prefs.hiddenPackages
         prefsRepo.toggleHidden(pkg)
-        _uiState.update { it.copy(appOptionsTarget = null) }
+        _uiState.update {
+            it.copy(
+                appOptionsTarget = null,
+                reorderingPackage = if (!wasHidden && it.reorderingPackage == pkg) null else it.reorderingPackage,
+                dockFocusRequestTick = if (it.activeTab == LauncherTab.HOME) it.dockFocusRequestTick + 1L else it.dockFocusRequestTick
+            )
+        }
         showToast(if (wasHidden) "Restored $label" else "Hidden $label")
+    }
+
+    fun adjustVolume(delta: Int) {
+        _audioState.value = systemController.adjustVolume(delta)
+    }
+
+    fun toggleMute() {
+        _audioState.value = systemController.toggleMute()
+    }
+
+    fun cycleSleepTimer() {
+        val next = nextSleepTimerMinutes(_uiState.value.sleepTimerMinutesLeft)
+        sleepEndEpochMs = next?.let { System.currentTimeMillis() + it * 60_000L }
+        _uiState.update { it.copy(sleepTimerMinutesLeft = next) }
+        showToast(if (next != null) "Sleep timer: $next min" else "Sleep timer off")
+    }
+
+    fun wakeFromSleep() {
+        _uiState.update {
+            it.copy(
+                sleepBlankActive = false,
+                dockFocusRequestTick = it.dockFocusRequestTick + 1L
+            )
+        }
     }
 
     fun setDockStyle(style: DockStyle) = viewModelScope.launch {
@@ -406,6 +629,23 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun setHomeOverrideEnabled(enabled: Boolean) = viewModelScope.launch {
         prefsRepo.setHomeOverrideEnabled(enabled)
         showToast(if (enabled) "Home override active" else "Home override paused")
+    }
+
+    fun setAutoSwitchTabs(enabled: Boolean) = viewModelScope.launch {
+        prefsRepo.setAutoSwitchTabs(enabled)
+        showToast(if (enabled) "Auto-switch tabs on" else "Auto-switch tabs off")
+    }
+
+    fun setOledBackdrop(enabled: Boolean) = viewModelScope.launch {
+        prefsRepo.setOledBackdrop(enabled)
+        showToast(if (enabled) "Backdrop: OLED Black" else "Backdrop: Twilight")
+    }
+
+    fun setShowWeather(enabled: Boolean) = viewModelScope.launch {
+        prefsRepo.setShowWeather(enabled)
+        if (enabled && _weather.value == null) {
+            refreshWeather(force = true)
+        }
     }
 
     fun launchVoiceSearch() {
@@ -459,5 +699,13 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     companion object {
         private const val UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000L
+        private const val WEATHER_REFRESH_INTERVAL_MS = 30 * 60 * 1000L
+
+        fun nextSleepTimerMinutes(currentMinutesLeft: Int?): Int? = when (currentMinutesLeft) {
+            null -> 30
+            in 1..30 -> 60
+            in 31..60 -> 90
+            else -> null
+        }
     }
 }

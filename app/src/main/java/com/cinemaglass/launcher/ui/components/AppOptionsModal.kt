@@ -2,7 +2,7 @@ package com.cinemaglass.launcher.ui.components
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,11 +16,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.PushPin
+import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -36,6 +35,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -52,12 +52,10 @@ import com.cinemaglass.launcher.ui.theme.tvGlassFocusable
 fun AppOptionsCard(
     app: TvApp,
     isPinned: Boolean,
-    canMoveLeft: Boolean,
-    canMoveRight: Boolean,
+    canReorder: Boolean,
     onOpen: () -> Unit,
     onTogglePin: () -> Unit,
-    onMoveLeft: () -> Unit,
-    onMoveRight: () -> Unit,
+    onStartReorder: () -> Unit,
     onHide: () -> Unit,
     onAppInfo: () -> Unit,
     modifier: Modifier = Modifier
@@ -69,7 +67,7 @@ fun AppOptionsCard(
         modifier = modifier
             .width(340.dp)
             .liquidGlassSurface(RoundedCornerShape(26.dp), GlassColors.SheetBg)
-            .clickable(enabled = false, onClick = {})
+            .pointerInput(Unit) { detectTapGestures { } }
             .padding(22.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
@@ -99,15 +97,8 @@ fun AppOptionsCard(
 
         OptionRow("Open", Icons.Rounded.PlayArrow, onOpen, Modifier.focusRequester(firstFocus))
         OptionRow(if (isPinned) "Unpin from Dock" else "Pin to Dock", Icons.Rounded.PushPin, onTogglePin)
-        if (isPinned && (canMoveLeft || canMoveRight)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                if (canMoveLeft) {
-                    OptionRow("Move Left", Icons.AutoMirrored.Rounded.ArrowBack, onMoveLeft, Modifier.weight(1f))
-                }
-                if (canMoveRight) {
-                    OptionRow("Move Right", Icons.AutoMirrored.Rounded.ArrowForward, onMoveRight, Modifier.weight(1f))
-                }
-            }
+        if (isPinned && canReorder) {
+            OptionRow("Move on Dock", Icons.Rounded.SwapHoriz, onStartReorder)
         }
         OptionRow("Hide App", Icons.Rounded.VisibilityOff, onHide)
         OptionRow("App Info", Icons.Rounded.Info, onAppInfo)
@@ -155,7 +146,7 @@ fun WatchNextDetailsCard(
         modifier = modifier
             .width(500.dp)
             .liquidGlassSurface(RoundedCornerShape(26.dp), GlassColors.SheetBg)
-            .clickable(enabled = false, onClick = {})
+            .pointerInput(Unit) { detectTapGestures { } }
     ) {
         if (!item.posterUri.isNullOrBlank()) {
             Box(modifier = Modifier.fillMaxWidth().height(200.dp)) {

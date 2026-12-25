@@ -8,7 +8,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,14 +21,18 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusTarget
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -51,27 +55,21 @@ import com.cinemaglass.launcher.ui.components.WatchNextDetailsCard
 import com.cinemaglass.launcher.ui.theme.CinemaGlassTheme
 import com.cinemaglass.launcher.ui.theme.GlassColors
 
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
-fun CinemaGlassApp(viewModel: LauncherViewModel) {
+fun CinemaGlassApp(
+    viewModel: LauncherViewModel,
+    onSleepBlankChanged: (Boolean) -> Unit = {}
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val dockFocusRequester = remember { FocusRequester() }
+    val hasOverlay = state.searchOpen ||
+        state.settingsOpen ||
+        state.appOptionsTarget != null ||
+        state.detailsTarget != null ||
+        state.sleepBlankActive
 
-    LaunchedEffect(
-        state.activeTab,
-        state.pinnedApps.isNotEmpty(),
-        state.searchOpen,
-        state.settingsOpen,
-        state.appOptionsTarget,
-        state.detailsTarget
-    ) {
-        if (state.activeTab == LauncherTab.HOME &&
-            !state.searchOpen &&
-            !state.settingsOpen &&
-            state.appOptionsTarget == null &&
-            state.detailsTarget == null
-        ) {
-            runCatching { dockFocusRequester.requestFocus() }
-        }
+    LaunchedEffect(state.sleepBlankActive) {
+        onSleepBlankChanged(state.sleepBlankActive)
     }
 
     CinemaGlassTheme {
@@ -79,7 +77,36 @@ fun CinemaGlassApp(viewModel: LauncherViewModel) {
             modifier = Modifier
                 .fillMaxSize()
                 .onPreviewKeyEvent { keyEvent ->
-                    if (keyEvent.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                    val isDown = keyEvent.type == KeyEventType.KeyDown
+                    if (state.sleepBlankActive) {
+                        if (isDown) viewModel.wakeFromSleep()
+                        return@onPreviewKeyEvent true
+                    }
+
+                    val reorderPkg = state.reorderingPackage
+                    if (reorderPkg != null) {
+                        when (keyEvent.nativeKeyEvent.keyCode) {
+                            KeyEvent.KEYCODE_DPAD_LEFT -> {
+                                if (isDown) viewModel.reorderPinned(reorderPkg, -1)
+                                return@onPreviewKeyEvent true
+                            }
+                            KeyEvent.KEYCODE_DPAD_RIGHT -> {
+                                if (isDown) viewModel.reorderPinned(reorderPkg, +1)
+                                return@onPreviewKeyEvent true
+                            }
+                            KeyEvent.KEYCODE_DPAD_UP,
+                            KeyEvent.KEYCODE_DPAD_DOWN -> return@onPreviewKeyEvent true
+                            KeyEvent.KEYCODE_DPAD_CENTER,
+                            KeyEvent.KEYCODE_ENTER,
+                            KeyEvent.KEYCODE_NUMPAD_ENTER,
+                            KeyEvent.KEYCODE_BACK -> {
+                                if (isDown) viewModel.finishReordering()
+                                return@onPreviewKeyEvent true
+                            }
+                        }
+                    }
+
+                    if (!isDown) return@onPreviewKeyEvent false
                     when (keyEvent.nativeKeyEvent.keyCode) {
                         KeyEvent.KEYCODE_BACK -> viewModel.dismissOverlays()
                         KeyEvent.KEYCODE_MENU -> {
@@ -101,17 +128,28 @@ fun CinemaGlassApp(viewModel: LauncherViewModel) {
                     }
                 }
         ) {
-            // Single pre-vignetted 1280x720 twilight Aerial backdrop
-            AtmosphericBackdrop(dimMore = state.activeTab != LauncherTab.HOME)
+            // Single pre-vignetted 1280x720 twilight Aerial backdrop (or pure OLED Black)
+            AtmosphericBackdrop(
+                dimMore = state.activeTab != LauncherTab.HOME,
+                oledBlack = state.prefs.oledBackdrop
+            )
 
             Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(horizontal = 48.dp, vertical = 26.dp)
+                    .focusProperties {
+                        canFocus = false
+                        enter = { if (hasOverlay) FocusRequester.Cancel else FocusRequester.Default }
+                    }
+                    .focusTarget()
             ) {
                 TopNavBar(
                     activeTab = state.activeTab,
+                    autoSwitchTabs = state.prefs.autoSwitchTabs,
                     clockFlow = viewModel.clockText,
+                    weatherFlow = viewModel.weather,
+                    showWeather = state.prefs.showWeather,
                     updateAvailable = state.updateState is UpdateState.Available,
                     onSelectTab = viewModel::selectTab,
                     onOpenSearch = { viewModel.toggleSearch(true) },
@@ -140,20 +178,25 @@ fun CinemaGlassApp(viewModel: LauncherViewModel) {
                                     HeroSpotlight(
                                         focusedAppFlow = viewModel.focusedApp,
                                         fallbackApp = state.pinnedApps.firstOrNull() ?: state.visibleApps.firstOrNull(),
+                                        watchNextByPackage = state.watchNextByPackage,
                                         onLaunchApp = viewModel::launchApp,
+                                        onLaunchWatchNext = viewModel::launchWatchNext,
                                         onOpenAppOptions = viewModel::openAppOptions,
-                                        onOpenApps = { viewModel.selectTab(LauncherTab.APPS) }
+                                        onOpenApps = { viewModel.selectTab(LauncherTab.APPS, moveFocusToContent = true) }
                                     )
                                 }
 
                                 AppDock(
                                     apps = state.pinnedApps,
                                     dockStyle = state.activeDockStyle,
-                                    firstTileFocusRequester = dockFocusRequester,
+                                    focusTargetPkgProvider = { viewModel.lastFocusedDockPkg },
+                                    focusRequestTick = state.dockFocusRequestTick,
+                                    reorderingPackage = state.reorderingPackage,
+                                    onFinishReorder = viewModel::finishReordering,
                                     onFocusApp = viewModel::focusApp,
                                     onLaunchApp = viewModel::launchApp,
                                     onOpenAppOptions = viewModel::openAppOptions,
-                                    onOpenAllApps = { viewModel.selectTab(LauncherTab.APPS) }
+                                    onOpenAllApps = { viewModel.selectTab(LauncherTab.APPS, moveFocusToContent = true) }
                                 )
                             }
                         }
@@ -185,7 +228,7 @@ fun CinemaGlassApp(viewModel: LauncherViewModel) {
                                         onLaunchInput = viewModel::launchInput,
                                         onLaunchApp = viewModel::launchApp,
                                         onOpenStockGoogleTv = viewModel::openStockGoogleTv,
-                                        onBrowseApps = { viewModel.selectTab(LauncherTab.APPS) }
+                                        onBrowseApps = { viewModel.selectTab(LauncherTab.APPS, moveFocusToContent = true) }
                                     )
                                 }
                             }
@@ -224,7 +267,7 @@ fun CinemaGlassApp(viewModel: LauncherViewModel) {
                 }
             }
 
-            // Spotlight Search Overlay
+            // Spotlight Search Overlay (focus-trapped)
             AnimatedVisibility(
                 visible = state.searchOpen,
                 enter = fadeIn(tween(110)),
@@ -234,8 +277,13 @@ fun CinemaGlassApp(viewModel: LauncherViewModel) {
                     modifier = Modifier
                         .fillMaxSize()
                         .background(GlassColors.Scrim)
-                        .clickable(onClick = { viewModel.toggleSearch(false) })
-                        .padding(top = 60.dp),
+                        .pointerInput(Unit) { detectTapGestures { viewModel.toggleSearch(false) } }
+                        .padding(top = 60.dp)
+                        .focusProperties {
+                            canFocus = false
+                            exit = { if (hasOverlay) FocusRequester.Cancel else FocusRequester.Default }
+                        }
+                        .focusTarget(),
                     contentAlignment = Alignment.TopCenter
                 ) {
                     SearchOverlayCard(
@@ -251,7 +299,7 @@ fun CinemaGlassApp(viewModel: LauncherViewModel) {
                 }
             }
 
-            // Apple tvOS Control Center Drawer
+            // Apple tvOS Control Center Drawer (focus-trapped)
             AnimatedVisibility(
                 visible = state.settingsOpen,
                 enter = fadeIn(tween(110)),
@@ -261,7 +309,12 @@ fun CinemaGlassApp(viewModel: LauncherViewModel) {
                     modifier = Modifier
                         .fillMaxSize()
                         .background(GlassColors.Scrim)
-                        .clickable(onClick = { viewModel.toggleSettings(false) }),
+                        .pointerInput(Unit) { detectTapGestures { viewModel.toggleSettings(false) } }
+                        .focusProperties {
+                            canFocus = false
+                            exit = { if (hasOverlay) FocusRequester.Cancel else FocusRequester.Default }
+                        }
+                        .focusTarget(),
                     contentAlignment = Alignment.CenterEnd
                 ) {
                     QuickSettingsDrawerPanel(
@@ -270,6 +323,9 @@ fun CinemaGlassApp(viewModel: LauncherViewModel) {
                         hdmiInputs = state.hdmiInputs,
                         accessibilityEnabled = state.accessibilityEnabled,
                         hiddenApps = state.hiddenApps,
+                        recentApps = state.recentApps,
+                        sleepTimerMinutesLeft = state.sleepTimerMinutesLeft,
+                        audioFlow = viewModel.audioState,
                         currentVersionName = state.currentVersionName,
                         updateState = state.updateState,
                         onClose = { viewModel.toggleSettings(false) },
@@ -281,6 +337,14 @@ fun CinemaGlassApp(viewModel: LauncherViewModel) {
                         onLaunchInput = viewModel::launchInput,
                         onSelectDockStyle = viewModel::setDockStyle,
                         onToggle24h = viewModel::setUse24HourClock,
+                        onAdjustVolume = viewModel::adjustVolume,
+                        onToggleMute = viewModel::toggleMute,
+                        onCycleSleepTimer = viewModel::cycleSleepTimer,
+                        onToggleOledBackdrop = viewModel::setOledBackdrop,
+                        onToggleAutoSwitchTabs = viewModel::setAutoSwitchTabs,
+                        onToggleShowWeather = viewModel::setShowWeather,
+                        onLaunchRecentApp = viewModel::launchApp,
+                        onOpenRecentAppInfo = viewModel::openAppInfo,
                         onToggleHomeOverride = viewModel::setHomeOverrideEnabled,
                         onOpenAccessibility = viewModel::openAccessibilitySettings,
                         onOpenStockGoogleTv = viewModel::openStockGoogleTv,
@@ -293,7 +357,7 @@ fun CinemaGlassApp(viewModel: LauncherViewModel) {
                 }
             }
 
-            // App Options Modal
+            // App Options Modal (focus-trapped)
             val optionsApp = state.appOptionsTarget
             AnimatedVisibility(
                 visible = optionsApp != null,
@@ -302,23 +366,26 @@ fun CinemaGlassApp(viewModel: LauncherViewModel) {
             ) {
                 if (optionsApp != null) {
                     val pinnedList = state.prefs.pinnedPackages
-                    val idx = pinnedList.indexOf(optionsApp.packageName)
+                    val isPinned = optionsApp.packageName in pinnedList
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
                             .background(GlassColors.Scrim)
-                            .clickable(onClick = { viewModel.dismissOverlays() }),
+                            .pointerInput(Unit) { detectTapGestures { viewModel.dismissOverlays() } }
+                            .focusProperties {
+                                canFocus = false
+                                exit = { if (hasOverlay) FocusRequester.Cancel else FocusRequester.Default }
+                            }
+                            .focusTarget(),
                         contentAlignment = Alignment.Center
                     ) {
                         AppOptionsCard(
                             app = optionsApp,
-                            isPinned = idx >= 0,
-                            canMoveLeft = idx > 0,
-                            canMoveRight = idx >= 0 && idx < pinnedList.lastIndex,
+                            isPinned = isPinned,
+                            canReorder = isPinned && pinnedList.size > 1,
                             onOpen = { viewModel.launchApp(optionsApp) },
                             onTogglePin = { viewModel.togglePinned(optionsApp.packageName, optionsApp.label) },
-                            onMoveLeft = { viewModel.reorderPinned(optionsApp.packageName, -1) },
-                            onMoveRight = { viewModel.reorderPinned(optionsApp.packageName, +1) },
+                            onStartReorder = { viewModel.startReordering(optionsApp.packageName) },
                             onHide = { viewModel.toggleHidden(optionsApp.packageName, optionsApp.label) },
                             onAppInfo = { viewModel.openAppInfo(optionsApp) }
                         )
@@ -326,7 +393,7 @@ fun CinemaGlassApp(viewModel: LauncherViewModel) {
                 }
             }
 
-            // Watch Next Details Modal
+            // Watch Next Details Modal (focus-trapped)
             val detailItem = state.detailsTarget
             AnimatedVisibility(
                 visible = detailItem != null,
@@ -338,7 +405,12 @@ fun CinemaGlassApp(viewModel: LauncherViewModel) {
                         modifier = Modifier
                             .fillMaxSize()
                             .background(GlassColors.Scrim)
-                            .clickable(onClick = { viewModel.dismissOverlays() }),
+                            .pointerInput(Unit) { detectTapGestures { viewModel.dismissOverlays() } }
+                            .focusProperties {
+                                canFocus = false
+                                exit = { if (hasOverlay) FocusRequester.Cancel else FocusRequester.Default }
+                            }
+                            .focusTarget(),
                         contentAlignment = Alignment.Center
                     ) {
                         WatchNextDetailsCard(
@@ -373,6 +445,20 @@ fun CinemaGlassApp(viewModel: LauncherViewModel) {
                         fontWeight = FontWeight.SemiBold
                     )
                 }
+            }
+
+            // Pitch-black Sleep Curtain (dims backlight via MainActivity & wakes on any remote key press)
+            AnimatedVisibility(
+                visible = state.sleepBlankActive,
+                enter = fadeIn(tween(350)),
+                exit = fadeOut(tween(160))
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color.Black)
+                        .pointerInput(Unit) { detectTapGestures { viewModel.wakeFromSleep() } }
+                )
             }
         }
     }

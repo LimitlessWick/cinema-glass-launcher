@@ -12,9 +12,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.cinemaglass.launcher.model.TvApp
+import com.cinemaglass.launcher.model.WatchNextItem
 import com.cinemaglass.launcher.ui.theme.GlassColors
 import com.cinemaglass.launcher.ui.theme.tvGlassFocusable
 import kotlinx.coroutines.flow.StateFlow
@@ -37,17 +40,20 @@ import kotlinx.coroutines.flow.StateFlow
 fun HeroSpotlight(
     focusedAppFlow: StateFlow<TvApp?>,
     fallbackApp: TvApp?,
+    watchNextByPackage: Map<String, WatchNextItem>,
     onLaunchApp: (TvApp) -> Unit,
+    onLaunchWatchNext: (WatchNextItem) -> Unit,
     onOpenAppOptions: (TvApp) -> Unit,
     onOpenApps: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val focusedApp by focusedAppFlow.collectAsStateWithLifecycle()
     val activeApp = focusedApp ?: fallbackApp
+    val resumeItem = activeApp?.let { watchNextByPackage[it.packageName] }
 
     Column(
         modifier = modifier
-            .fillMaxWidth(0.56f)
+            .fillMaxWidth(0.68f)
             .padding(start = 6.dp),
         verticalArrangement = Arrangement.Center
     ) {
@@ -103,6 +109,40 @@ fun HeroSpotlight(
                         fontSize = 15.sp,
                         fontWeight = FontWeight.SemiBold
                     )
+                }
+
+                if (resumeItem != null) {
+                    Row(
+                        modifier = Modifier
+                            .height(42.dp)
+                            .widthIn(max = 260.dp)
+                            .tvGlassFocusable(
+                                cornerRadius = 999.dp,
+                                focusedScale = 1.06f,
+                                focusedBg = Color(0x40FFFFFF),
+                                unfocusedBg = GlassColors.PillBg,
+                                onClick = { onLaunchWatchNext(resumeItem) }
+                            )
+                            .padding(horizontal = 18.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Replay,
+                            contentDescription = null,
+                            tint = GlassColors.TextPrimary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = "Resume ${resumeItem.title}",
+                            color = GlassColors.TextPrimary,
+                            fontFamily = FontFamily.SansSerif,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
 
                 Box(

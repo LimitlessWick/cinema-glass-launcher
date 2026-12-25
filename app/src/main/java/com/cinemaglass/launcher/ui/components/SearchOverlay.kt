@@ -3,7 +3,7 @@ package com.cinemaglass.launcher.ui.components
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,6 +36,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -75,7 +76,7 @@ fun SearchOverlayCard(
         modifier = modifier
             .width(720.dp)
             .liquidGlassSurface(RoundedCornerShape(26.dp), GlassColors.SheetBg)
-            .clickable(enabled = false, onClick = {})
+            .pointerInput(Unit) { detectTapGestures { } }
             .padding(22.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {

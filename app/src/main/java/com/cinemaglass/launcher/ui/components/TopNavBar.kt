@@ -11,15 +11,28 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AcUnit
+import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.NightsStay
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Thunderstorm
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.WaterDrop
+import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusTarget
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -28,22 +41,30 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.cinemaglass.launcher.model.LauncherTab
+import com.cinemaglass.launcher.model.WeatherCondition
+import com.cinemaglass.launcher.model.WeatherInfo
 import com.cinemaglass.launcher.ui.theme.GlassColors
 import com.cinemaglass.launcher.ui.theme.liquidGlassSurface
 import com.cinemaglass.launcher.ui.theme.tvGlassFocusable
 import kotlinx.coroutines.flow.StateFlow
 
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun TopNavBar(
     activeTab: LauncherTab,
+    autoSwitchTabs: Boolean,
     clockFlow: StateFlow<String>,
+    weatherFlow: StateFlow<WeatherInfo?>,
+    showWeather: Boolean,
     updateAvailable: Boolean,
-    onSelectTab: (LauncherTab) -> Unit,
+    onSelectTab: (LauncherTab, Boolean) -> Unit,
     onOpenSearch: () -> Unit,
     onVoiceSearch: () -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val tabRequesters = remember { LauncherTab.entries.associateWith { FocusRequester() } }
+
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.Center,
@@ -79,31 +100,52 @@ fun TopNavBar(
                 )
             }
 
-            // 5 Apple tvOS Liquid Glass tabs
-            LauncherTab.entries.forEach { tab ->
-                val isSelected = tab == activeTab
-                Box(
-                    modifier = Modifier
-                        .height(34.dp)
-                        .tvGlassFocusable(
-                            cornerRadius = 999.dp,
-                            focusedScale = 1.04f,
-                            focusedBg = if (isSelected) GlassColors.ActivePill else Color(0x28FFFFFF),
-                            unfocusedBg = if (isSelected) GlassColors.ActivePill else Color.Transparent,
-                            showUnfocusedBorder = false,
-                            showFocusSheen = false,
-                            onClick = { onSelectTab(tab) }
+            // 5 Apple tvOS Liquid Glass tabs with active-tab focus entry routing
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier
+                    .focusProperties {
+                        canFocus = false
+                        enter = { direction ->
+                            when (direction) {
+                                FocusDirection.Right -> tabRequesters[LauncherTab.HOME] ?: FocusRequester.Default
+                                FocusDirection.Left -> tabRequesters[LauncherTab.LIBRARY] ?: FocusRequester.Default
+                                else -> tabRequesters[activeTab] ?: FocusRequester.Default
+                            }
+                        }
+                    }
+                    .focusTarget()
+            ) {
+                LauncherTab.entries.forEach { tab ->
+                    val isSelected = tab == activeTab
+                    Box(
+                        modifier = Modifier
+                            .height(34.dp)
+                            .focusRequester(tabRequesters.getValue(tab))
+                            .tvGlassFocusable(
+                                cornerRadius = 999.dp,
+                                focusedScale = 1.04f,
+                                focusedBg = if (isSelected) GlassColors.ActivePill else Color(0x28FFFFFF),
+                                unfocusedBg = if (isSelected) GlassColors.ActivePill else Color.Transparent,
+                                showUnfocusedBorder = false,
+                                showFocusSheen = false,
+                                onFocused = if (autoSwitchTabs && !isSelected) {
+                                    { onSelectTab(tab, false) }
+                                } else null,
+                                onClick = { onSelectTab(tab, true) }
+                            )
+                            .padding(horizontal = 16.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = tab.label,
+                            color = if (isSelected) GlassColors.TextOnLight else GlassColors.TextSecondary,
+                            fontFamily = FontFamily.SansSerif,
+                            fontSize = 13.sp,
+                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium
                         )
-                        .padding(horizontal = 16.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = tab.label,
-                        color = if (isSelected) GlassColors.TextOnLight else GlassColors.TextSecondary,
-                        fontFamily = FontFamily.SansSerif,
-                        fontSize = 13.sp,
-                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium
-                    )
+                    }
                 }
             }
 
@@ -187,8 +229,58 @@ fun TopNavBar(
                 )
             }
 
+            if (showWeather) {
+                WeatherDisplay(weatherFlow = weatherFlow)
+            }
+
             ClockDisplay(clockFlow = clockFlow)
         }
+    }
+}
+
+@Composable
+private fun WeatherDisplay(weatherFlow: StateFlow<WeatherInfo?>) {
+    val weather by weatherFlow.collectAsStateWithLifecycle()
+    val info = weather ?: return
+    val icon = when (info.condition) {
+        WeatherCondition.CLEAR_DAY -> Icons.Rounded.WbSunny
+        WeatherCondition.CLEAR_NIGHT -> Icons.Rounded.NightsStay
+        WeatherCondition.PARTLY_CLOUDY,
+        WeatherCondition.CLOUDY -> Icons.Rounded.Cloud
+        WeatherCondition.RAIN -> Icons.Rounded.WaterDrop
+        WeatherCondition.SNOW -> Icons.Rounded.AcUnit
+        WeatherCondition.STORM -> Icons.Rounded.Thunderstorm
+    }
+
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = Modifier.padding(start = 4.dp)
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = GlassColors.TextPrimary.copy(alpha = 0.86f),
+            modifier = Modifier.size(14.dp)
+        )
+        Text(
+            text = "${info.tempF}°",
+            color = GlassColors.TextPrimary.copy(alpha = 0.88f),
+            style = TextStyle(
+                fontFamily = FontFamily.SansSerif,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Medium,
+                fontFeatureSettings = "tnum"
+            )
+        )
+        Text(
+            text = "·",
+            color = GlassColors.TextSecondary.copy(alpha = 0.65f),
+            fontFamily = FontFamily.SansSerif,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier.padding(start = 2.dp)
+        )
     }
 }
 

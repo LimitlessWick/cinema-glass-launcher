@@ -1,11 +1,16 @@
 package com.cinemaglass.launcher
 
+import com.cinemaglass.launcher.data.AppRepository
 import com.cinemaglass.launcher.data.PreferencesRepository
 import com.cinemaglass.launcher.data.UpdateRepository
+import com.cinemaglass.launcher.data.WeatherRepository
+import com.cinemaglass.launcher.model.AudioState
 import com.cinemaglass.launcher.model.DockStyle
 import com.cinemaglass.launcher.model.LauncherTab
 import com.cinemaglass.launcher.model.WatchNextItem
+import com.cinemaglass.launcher.model.WeatherCondition
 import com.cinemaglass.launcher.system.SystemController
+import com.cinemaglass.launcher.ui.LauncherViewModel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -51,6 +56,70 @@ class LauncherLogicTest {
     }
 
     @Test
+    fun recordRecentList_prependsDeduplicatesAndCapsAtFour() {
+        val r1 = PreferencesRepository.recordRecentList(emptyList(), "a")
+        assertEquals(listOf("a"), r1)
+        val r2 = PreferencesRepository.recordRecentList(listOf("a", "b", "c", "d"), "e")
+        assertEquals(listOf("e", "a", "b", "c"), r2)
+        val r3 = PreferencesRepository.recordRecentList(r2, "b")
+        assertEquals(listOf("b", "e", "a", "c"), r3)
+        assertEquals(emptyList<String>(), PreferencesRepository.recordRecentList(r3, "   "))
+    }
+
+    @Test
+    fun cacheKeyFor_includesTimestampAndSanitizesSpecialChars() {
+        val k1 = AppRepository.cacheKeyFor("com.netflix.ninja", 1000L)
+        val k2 = AppRepository.cacheKeyFor("com.netflix.ninja", 2000L)
+        assertEquals("com.netflix.ninja_1000", k1)
+        assertTrue(k1 != k2)
+        assertEquals("com.weird_app_name_42", AppRepository.cacheKeyFor("com.weird/app:name", 42L))
+    }
+
+    @Test
+    fun weatherRepository_parsesLocationsWeatherAndWmoCodes() {
+        val loc = WeatherRepository.parseIpLocationJson("""{"success": true, "latitude": 37.77, "longitude": -122.42}""")
+        assertNotNull(loc)
+        assertEquals(37.77, loc!!.first, 0.001)
+        assertEquals(-122.42, loc.second, 0.001)
+        assertNull(WeatherRepository.parseIpLocationJson("""{"success": false}"""))
+        assertNull(WeatherRepository.parseIpLocationJson("""{invalid"""))
+
+        val w = WeatherRepository.parseOpenMeteoJson(
+            """{"current": {"temperature_2m": 71.6, "weather_code": 0, "is_day": 0}}"""
+        )
+        assertNotNull(w)
+        assertEquals(72, w!!.tempF)
+        assertEquals(WeatherCondition.CLEAR_NIGHT, w.condition)
+        assertNull(WeatherRepository.parseOpenMeteoJson("""{"current": {}}"""))
+
+        assertEquals(WeatherCondition.CLEAR_DAY, WeatherRepository.mapWmoCode(0, true))
+        assertEquals(WeatherCondition.PARTLY_CLOUDY, WeatherRepository.mapWmoCode(2, true))
+        assertEquals(WeatherCondition.CLOUDY, WeatherRepository.mapWmoCode(45, true))
+        assertEquals(WeatherCondition.RAIN, WeatherRepository.mapWmoCode(61, true))
+        assertEquals(WeatherCondition.SNOW, WeatherRepository.mapWmoCode(73, false))
+        assertEquals(WeatherCondition.STORM, WeatherRepository.mapWmoCode(95, false))
+    }
+
+    @Test
+    fun audioState_computeFractionHandlesMuteZeroAndClamping() {
+        assertEquals(0.5f, AudioState.computeFraction(5, 10, false), 0.001f)
+        assertEquals(0f, AudioState.computeFraction(8, 10, true), 0.001f)
+        assertEquals(0f, AudioState.computeFraction(5, 0, false), 0.001f)
+        assertEquals(1f, AudioState.computeFraction(20, 15, false), 0.001f)
+    }
+
+    @Test
+    fun sleepTimer_cyclesOff306090Off() {
+        assertEquals(30, LauncherViewModel.nextSleepTimerMinutes(null))
+        assertEquals(60, LauncherViewModel.nextSleepTimerMinutes(30))
+        assertEquals(60, LauncherViewModel.nextSleepTimerMinutes(18))
+        assertEquals(90, LauncherViewModel.nextSleepTimerMinutes(60))
+        assertEquals(90, LauncherViewModel.nextSleepTimerMinutes(42))
+        assertNull(LauncherViewModel.nextSleepTimerMinutes(90))
+        assertNull(LauncherViewModel.nextSleepTimerMinutes(75))
+    }
+
+    @Test
     fun watchNext_progressAndRemainingEdgeCases() {
         assertEquals(0f, WatchNextItem.computeProgressFraction(0L, 0L), 0.001f)
         assertEquals(0f, WatchNextItem.computeProgressFraction(1000L, 0L), 0.001f)
@@ -76,16 +145,16 @@ class LauncherLogicTest {
     @Test
     fun updateParser_acceptsOnlyNewerHttpsManifests() {
         val newerJson = """
-            {"versionCode": 5, "versionName": "3.0.0", "apkUrl": "https://limitlesswick.github.io/cinema-glass-launcher/cg.apk", "notes": "Liquid Glass"}
+            {"versionCode": 6, "versionName": "3.1.0", "apkUrl": "https://limitlesswick.github.io/cinema-glass-launcher/cg.apk", "notes": "Control Center & polish"}
         """.trimIndent()
-        val parsed = UpdateRepository.parseUpdateInfo(newerJson, currentVersionCode = 4L)
+        val parsed = UpdateRepository.parseUpdateInfo(newerJson, currentVersionCode = 5L)
         assertNotNull(parsed)
-        assertEquals(5, parsed?.versionCode)
-        assertEquals("3.0.0", parsed?.versionName)
+        assertEquals(6, parsed?.versionCode)
+        assertEquals("3.1.0", parsed?.versionName)
 
         // Equal or older returns null
-        assertNull(UpdateRepository.parseUpdateInfo(newerJson, currentVersionCode = 5L))
         assertNull(UpdateRepository.parseUpdateInfo(newerJson, currentVersionCode = 6L))
+        assertNull(UpdateRepository.parseUpdateInfo(newerJson, currentVersionCode = 7L))
 
         // HTTP URL rejected
         val httpJson = """
