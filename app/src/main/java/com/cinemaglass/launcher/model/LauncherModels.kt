@@ -10,7 +10,8 @@ data class TvApp(
     val isLeanback: Boolean,
     val squareIcon: ImageBitmap?,
     val isFullBleedSquare: Boolean,
-    val tvBanner: ImageBitmap?
+    val tvBanner: ImageBitmap?,
+    val accentArgb: Int? = null
 )
 
 enum class DockStyle(val id: String, val label: String) {
@@ -152,6 +153,22 @@ data class WeatherInfo(
     val condition: WeatherCondition
 )
 
+enum class DayPhase {
+    MORNING,
+    DAY,
+    DUSK,
+    NIGHT;
+
+    companion object {
+        fun fromHour(hour: Int): DayPhase = when (hour.coerceIn(0, 23)) {
+            in 5..10 -> MORNING
+            in 11..16 -> DAY
+            in 17..20 -> DUSK
+            else -> NIGHT
+        }
+    }
+}
+
 @Immutable
 data class LauncherPrefs(
     val pinnedPackages: List<String> = emptyList(),
@@ -164,5 +181,8 @@ data class LauncherPrefs(
     val recentPackages: List<String> = emptyList(),
     val autoSwitchTabs: Boolean = true,
     val oledBackdrop: Boolean = false,
-    val showWeather: Boolean = true
+    val showWeather: Boolean = true,
+    val uiSoundsEnabled: Boolean = false,
+    val autoDayNightTint: Boolean = true,
+    val idleScreensaverMinutes: Int = 0
 )

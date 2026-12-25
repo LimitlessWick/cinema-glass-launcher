@@ -1,10 +1,10 @@
-# Cinema Glass v3.1.0 — Apple Liquid Glass for Google TV
+# Cinema Glass v3.2.0 — Apple Liquid Glass for Google TV
 
-Ultra-fast **tvOS Liquid Glass** reimagining of Google TV built in Kotlin + Jetpack Compose for the **Hisense 75" QD6 Series QLED (`75QD6`)**. Just **1.7 MB** (`1,683,475` bytes) with R8 optimization and zero real-time blur lag.
+Ultra-fast **tvOS Liquid Glass** reimagining of Google TV built in Kotlin + Jetpack Compose for the **Hisense 75" QD6 Series QLED (`75QD6`)**. Just **1.7 MB** (`1,700,231` bytes) with R8 optimization and zero real-time blur lag.
 
 ## Direct APK Download (TV Downloader App)
 
-If you already have **v1.1.0–v3.0.0**, open **Quick Settings / Control Center → Software Update → Check for Updates → Download & Install** to upgrade cleanly in place while keeping your pinned apps, hidden apps, dock style, and Accessibility Home Override.
+If you already have **v1.1.0–v3.1.0**, open **Quick Settings / Control Center → Software Update → Check for Updates → Download & Install** to upgrade cleanly in place while keeping your pinned apps, hidden apps, dock style, and Accessibility Home Override.
 
 For fresh installs or upgrading from `v1.0.0`, enter this all-lowercase URL in **Downloader**:
 
@@ -17,18 +17,16 @@ https://limitlesswick.github.io/cinema-glass-launcher/cg.apk
 - **Backup raw link:** https://github.com/limitlesswick/cinema-glass-launcher/raw/apk/cg.apk
 - **All releases:** [GitHub Releases](https://github.com/LimitlessWick/cinema-glass-launcher/releases)
 
-## Highlights (`v3.1.0` — Liquid Glass + Control Center)
+## Highlights (`v3.2.0` — Ambient Polish & Feel)
 
-- **Grab-to-Reorder Dock:** App Options → **Move on Dock** → slide live with **`◀ / ▶`**, press **OK** or **Back** to drop (with animated Apple Blue highlight & instruction pill).
-- **Focus Memory & Overlay Focus Trapping:** Returns focus to your last highlighted dock tile when closing overlays or coming back to Home, and traps D-pad focus cleanly inside Search, Control Center, and modal dialogs.
-- **Instant Cold-Boot Icon & Banner Cache:** Supersampled `192×192` icons & `400×225` banners cached on disk under `app_icons_v1` (keyed by package + `lastUpdateTime` with `_nobanner` markers).
-- **Auto-Switch Tabs on Focus:** Slide smoothly across `Home · Apps · Live · Inputs · Library` without clicking `OK` (toggleable in Control Center).
-- **Live Volume Bar & Mute:** Control `STREAM_MUSIC` (and HDMI-CEC eARC soundbars) straight from Control Center with **`◀ / ▶`**, `− / +`, and one-tap Mute.
-- **Sleep Timer & OLED Black Backdrop:** Cycle `Off → 30m → 60m → 90m` (triggers Android TV Screensaver + pitch-black `#FF000000` Sleep Curtain with dimmed brightness that wakes on any key press), plus a one-tap **Twilight / OLED Black** backdrop toggle.
-- **Recent Apps Strip:** Quick-relaunch the last 4 opened apps from Control Center, or hold **OK** for App Info / 1-click Force Stop.
-- **Smart "Resume" Pill on Home:** Keeps Home radically clean (zero Continue Watching rows or badges), surfacing one sleek **`↺ Resume <Title>`** glass pill beside **Open** only when the highlighted dock app has an active Watch Next item.
-- **Minimal Top-Bar Weather:** Optional silent local temperature + monochrome condition icon chip beside the clock (via `ipwho.is` + Open-Meteo, no API key required, refreshes every 30 min).
-- **Fast-First Engine:** Isolated `StateFlow`s (`focusedApp`, `clockText`, `weather`, `audioState`), zero dynamic `shadow()`, zero real-time blur lag, `85ms` GPU focus scale, R8 shrinking, and full in-place OTA upgrade compatibility (`com.cinemaglass.launcher`).
+- **Sliding Capsule Tab Bar:** One frosted-white capsule physically glides across `Home · Apps · Live · Inputs · Library` with a spring animation.
+- **Upgraded Ambient Screensaver (`CinemaGlassDreamService` + In-App):** Liquid Glass clock, date, live **weather pill**, **Twilight / OLED Black** styling, and slow anti-burn-in drift — launch anytime with the **Screensaver** squircle or automatic **Idle Timer (`5 / 10 / 15m`)**.
+- **Subtle Icon Ambient Halo & Focus Lift:** Dominant accent color computed once per icon during disk caching (`app_icons_v1`, zero runtime lag) casts a soft glow behind the focused dock tile with a crisp GPU upward lift.
+- **Subtle UI Click Sounds (Optional):** Ultra-light D-pad navigation & select sound toggle in Control Center (off by default).
+- **Auto Day/Night Tint Shift:** Gentle **Morning · Day · Dusk · Night** tint wash behind the glass (toggleable in Control Center).
+- **Now-Playing Mini Bar:** When music or a podcast is playing in the background, Control Center reveals compact **Previous · Play/Pause · Next** glass controls.
+- **Clean Wake Fade-In:** Smooth `180ms` ease-in reveal on cold launch and when waking from sleep or screensaver.
+- **All `v3.1.0` Features Included:** Grab-to-Reorder dock, focus memory & overlay focus trapping, instant cold-boot disk cache, auto-switch tabs, live Volume/Mute bar, Sleep Timer curtain, Recent Apps strip, smart **Resume** pill on Home, minimal top-bar weather, OLED Black backdrop, and 1-click OTA updates (`com.cinemaglass.launcher`).
 
 ## Building from Source
 

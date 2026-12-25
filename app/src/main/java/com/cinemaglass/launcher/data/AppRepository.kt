@@ -34,7 +34,8 @@ class AppRepository(private val context: Context) {
     private data class CachedAppVisuals(
         val squareIcon: ImageBitmap?,
         val isFullBleedSquare: Boolean,
-        val tvBanner: ImageBitmap?
+        val tvBanner: ImageBitmap?,
+        val accentArgb: Int?
     )
 
     private val pm: PackageManager = context.packageManager
@@ -96,7 +97,8 @@ class AppRepository(private val context: Context) {
                 isLeanback = pkg in leanbackPackages,
                 squareIcon = visuals.squareIcon,
                 isFullBleedSquare = visuals.isFullBleedSquare,
-                tvBanner = visuals.tvBanner
+                tvBanner = visuals.tvBanner,
+                accentArgb = visuals.accentArgb
             )
         }
 
@@ -110,21 +112,30 @@ class AppRepository(private val context: Context) {
         val iconFile = File(diskCacheDir, "${key}_icon.png")
         val bannerFile = File(diskCacheDir, "${key}_banner.png")
         val noBannerMarker = File(diskCacheDir, "${key}_nobanner")
+        val accentFile = File(diskCacheDir, "${key}_accent.txt")
 
         val hasIconCache = iconFbFile.exists() || iconFile.exists()
         val hasBannerCache = bannerFile.exists() || noBannerMarker.exists()
         if (hasIconCache && hasBannerCache) {
             val isFullBleed = iconFbFile.exists()
             val cachedIconFile = if (isFullBleed) iconFbFile else iconFile
-            val cachedIcon = runCatching { BitmapFactory.decodeFile(cachedIconFile.absolutePath)?.asImageBitmap() }.getOrNull()
-            if (cachedIcon != null) {
+            val cachedBitmap = runCatching { BitmapFactory.decodeFile(cachedIconFile.absolutePath) }.getOrNull()
+            if (cachedBitmap != null) {
                 val cachedBanner = if (bannerFile.exists()) {
                     runCatching { BitmapFactory.decodeFile(bannerFile.absolutePath)?.asImageBitmap() }.getOrNull()
                 } else null
+                val cachedAccent = if (accentFile.exists()) {
+                    runCatching { accentFile.readText().trim().toIntOrNull() }.getOrNull()
+                } else {
+                    extractAccentArgb(cachedBitmap)?.also { color ->
+                        runCatching { accentFile.writeText(color.toString()) }
+                    }
+                }
                 return CachedAppVisuals(
-                    squareIcon = cachedIcon,
+                    squareIcon = cachedBitmap.asImageBitmap(),
                     isFullBleedSquare = isFullBleed,
-                    tvBanner = cachedBanner
+                    tvBanner = cachedBanner,
+                    accentArgb = cachedAccent
                 )
             }
         }
@@ -139,6 +150,7 @@ class AppRepository(private val context: Context) {
             ?: runCatching { pm.getApplicationIcon(pkg) }.getOrNull()
 
         val (squareIcon, isFullBleed) = rawIcon?.let { renderSquareIcon(it) } ?: (null to false)
+        val accentArgb = squareIcon?.let { extractAccentArgb(it) }
 
         // 2. Wide 16:9 TV banner supersampled (400x225 target)
         val bannerResId = ri.activityInfo.bannerResource.takeIf { it != 0 }
@@ -149,7 +161,7 @@ class AppRepository(private val context: Context) {
 
         val tvBanner = rawBanner?.let { renderBannerBitmap(it) }
 
-        // Persist rendered assets to disk cache for instant cold boot
+        // Persist rendered assets + pre-computed halo accent to disk cache for instant cold boot
         runCatching {
             diskCacheDir.mkdirs()
             val prefix = "${safePkg}_"
@@ -165,6 +177,9 @@ class AppRepository(private val context: Context) {
                     squareIcon.compress(Bitmap.CompressFormat.PNG, 100, out)
                 }
             }
+            if (accentArgb != null) {
+                accentFile.writeText(accentArgb.toString())
+            }
             if (tvBanner != null) {
                 FileOutputStream(bannerFile).use { out ->
                     tvBanner.compress(Bitmap.CompressFormat.PNG, 100, out)
@@ -178,9 +193,62 @@ class AppRepository(private val context: Context) {
         return CachedAppVisuals(
             squareIcon = squareIcon?.asImageBitmap(),
             isFullBleedSquare = isFullBleed,
-            tvBanner = tvBanner?.asImageBitmap()
+            tvBanner = tvBanner?.asImageBitmap(),
+            accentArgb = accentArgb
         )
     }
+
+    /**
+     * Ultra-fast 12x12 grid sampler (zero Palette dependency) to pick a rich halo accent once per icon.
+     */
+    private fun extractAccentArgb(bitmap: Bitmap): Int? = runCatching {
+        val w = bitmap.width
+        val h = bitmap.height
+        if (w <= 0 || h <= 0) return null
+        val steps = 12
+        var bestColor = 0
+        var bestScore = -1f
+        var sumR = 0L
+        var sumG = 0L
+        var sumB = 0L
+        var count = 0L
+        val hsv = FloatArray(3)
+        for (yi in 0 until steps) {
+            val y = ((yi + 0.5f) * h / steps).toInt().coerceIn(0, h - 1)
+            for (xi in 0 until steps) {
+                val x = ((xi + 0.5f) * w / steps).toInt().coerceIn(0, w - 1)
+                val px = bitmap.getPixel(x, y)
+                val a = android.graphics.Color.alpha(px)
+                if (a < 180) continue
+                val r = android.graphics.Color.red(px)
+                val g = android.graphics.Color.green(px)
+                val b = android.graphics.Color.blue(px)
+                sumR += r; sumG += g; sumB += b; count++
+                android.graphics.Color.colorToHSV(px, hsv)
+                val sat = hsv[1]
+                val value = hsv[2]
+                // Prefer vivid, mid-bright brand colors over pure black/white
+                val score = if (value in 0.18f..0.96f) sat * (0.4f + value * 0.6f) else 0f
+                if (score > bestScore && sat > 0.25f) {
+                    bestScore = score
+                    bestColor = px
+                }
+            }
+        }
+        when {
+            bestScore > 0.15f -> android.graphics.Color.rgb(
+                android.graphics.Color.red(bestColor),
+                android.graphics.Color.green(bestColor),
+                android.graphics.Color.blue(bestColor)
+            )
+            count > 0 -> android.graphics.Color.rgb(
+                (sumR / count).toInt(),
+                (sumG / count).toInt(),
+                (sumB / count).toInt()
+            )
+            else -> null
+        }
+    }.getOrNull()
 
     private fun loadHighDensityDrawable(res: android.content.res.Resources?, resId: Int): Drawable? {
         if (res == null || resId == 0) return null

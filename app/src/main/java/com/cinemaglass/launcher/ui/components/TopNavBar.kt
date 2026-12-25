@@ -1,11 +1,15 @@
 package com.cinemaglass.launcher.ui.components
 
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -24,19 +28,25 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusTarget
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -64,6 +74,20 @@ fun TopNavBar(
     modifier: Modifier = Modifier
 ) {
     val tabRequesters = remember { LauncherTab.entries.associateWith { FocusRequester() } }
+    val tabBounds = remember { mutableStateMapOf<LauncherTab, Pair<Float, Int>>() }
+    val density = LocalDensity.current
+
+    val activeBounds = tabBounds[activeTab]
+    val capsuleOffsetPx by animateDpAsState(
+        targetValue = with(density) { (activeBounds?.first ?: 0f).toDp() },
+        animationSpec = spring(dampingRatio = 0.80f, stiffness = Spring.StiffnessMedium),
+        label = "tabCapsuleX"
+    )
+    val capsuleWidthDp by animateDpAsState(
+        targetValue = with(density) { (activeBounds?.second ?: 0).toDp() },
+        animationSpec = spring(dampingRatio = 0.80f, stiffness = Spring.StiffnessMedium),
+        label = "tabCapsuleW"
+    )
 
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -100,51 +124,72 @@ fun TopNavBar(
                 )
             }
 
-            // 5 Apple tvOS Liquid Glass tabs with active-tab focus entry routing
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                modifier = Modifier
-                    .focusProperties {
-                        canFocus = false
-                        enter = { direction ->
-                            when (direction) {
-                                FocusDirection.Right -> tabRequesters[LauncherTab.HOME] ?: FocusRequester.Default
-                                FocusDirection.Left -> tabRequesters[LauncherTab.LIBRARY] ?: FocusRequester.Default
-                                else -> tabRequesters[activeTab] ?: FocusRequester.Default
-                            }
-                        }
-                    }
-                    .focusTarget()
-            ) {
-                LauncherTab.entries.forEach { tab ->
-                    val isSelected = tab == activeTab
+            // 5 Apple tvOS Liquid Glass tabs with single gliding frosted-white capsule
+            Box(contentAlignment = Alignment.CenterStart) {
+                if (activeBounds != null) {
                     Box(
                         modifier = Modifier
+                            .offset { IntOffset(with(density) { capsuleOffsetPx.roundToPx() }, 0) }
+                            .width(capsuleWidthDp)
                             .height(34.dp)
-                            .focusRequester(tabRequesters.getValue(tab))
-                            .tvGlassFocusable(
-                                cornerRadius = 999.dp,
-                                focusedScale = 1.04f,
-                                focusedBg = if (isSelected) GlassColors.ActivePill else Color(0x28FFFFFF),
-                                unfocusedBg = if (isSelected) GlassColors.ActivePill else Color.Transparent,
-                                showUnfocusedBorder = false,
-                                showFocusSheen = false,
-                                onFocused = if (autoSwitchTabs && !isSelected) {
-                                    { onSelectTab(tab, false) }
-                                } else null,
-                                onClick = { onSelectTab(tab, true) }
+                            .clip(CircleShape)
+                            .background(GlassColors.ActivePill)
+                    )
+                }
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier
+                        .focusProperties {
+                            canFocus = false
+                            enter = { direction ->
+                                when (direction) {
+                                    FocusDirection.Right -> tabRequesters[LauncherTab.HOME] ?: FocusRequester.Default
+                                    FocusDirection.Left -> tabRequesters[LauncherTab.LIBRARY] ?: FocusRequester.Default
+                                    else -> tabRequesters[activeTab] ?: FocusRequester.Default
+                                }
+                            }
+                        }
+                        .focusTarget()
+                ) {
+                    LauncherTab.entries.forEach { tab ->
+                        val isSelected = tab == activeTab
+                        Box(
+                            modifier = Modifier
+                                .height(34.dp)
+                                .onGloballyPositioned { coords ->
+                                    val x = coords.positionInParent().x
+                                    val w = coords.size.width
+                                    val prev = tabBounds[tab]
+                                    if (prev == null || prev.first != x || prev.second != w) {
+                                        tabBounds[tab] = x to w
+                                    }
+                                }
+                                .focusRequester(tabRequesters.getValue(tab))
+                                .tvGlassFocusable(
+                                    cornerRadius = 999.dp,
+                                    focusedScale = 1.03f,
+                                    focusedBg = if (isSelected) Color.Transparent else Color(0x22FFFFFF),
+                                    unfocusedBg = Color.Transparent,
+                                    showUnfocusedBorder = false,
+                                    showFocusSheen = false,
+                                    onFocused = if (autoSwitchTabs && !isSelected) {
+                                        { onSelectTab(tab, false) }
+                                    } else null,
+                                    onClick = { onSelectTab(tab, true) }
+                                )
+                                .padding(horizontal = 16.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = tab.label,
+                                color = if (isSelected) GlassColors.TextOnLight else GlassColors.TextSecondary,
+                                fontFamily = FontFamily.SansSerif,
+                                fontSize = 13.sp,
+                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium
                             )
-                            .padding(horizontal = 16.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = tab.label,
-                            color = if (isSelected) GlassColors.TextOnLight else GlassColors.TextSecondary,
-                            fontFamily = FontFamily.SansSerif,
-                            fontSize = 13.sp,
-                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium
-                        )
+                        }
                     }
                 }
             }

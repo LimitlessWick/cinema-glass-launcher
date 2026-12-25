@@ -5,6 +5,7 @@ import com.cinemaglass.launcher.data.PreferencesRepository
 import com.cinemaglass.launcher.data.UpdateRepository
 import com.cinemaglass.launcher.data.WeatherRepository
 import com.cinemaglass.launcher.model.AudioState
+import com.cinemaglass.launcher.model.DayPhase
 import com.cinemaglass.launcher.model.DockStyle
 import com.cinemaglass.launcher.model.LauncherTab
 import com.cinemaglass.launcher.model.WatchNextItem
@@ -120,6 +121,26 @@ class LauncherLogicTest {
     }
 
     @Test
+    fun idleScreensaver_andDayPhaseAndWeatherLabels() {
+        assertEquals(5, LauncherViewModel.nextIdleScreensaverMinutes(0))
+        assertEquals(10, LauncherViewModel.nextIdleScreensaverMinutes(5))
+        assertEquals(15, LauncherViewModel.nextIdleScreensaverMinutes(10))
+        assertEquals(0, LauncherViewModel.nextIdleScreensaverMinutes(15))
+
+        assertEquals(DayPhase.MORNING, DayPhase.fromHour(7))
+        assertEquals(DayPhase.DAY, DayPhase.fromHour(14))
+        assertEquals(DayPhase.DUSK, DayPhase.fromHour(18))
+        assertEquals(DayPhase.NIGHT, DayPhase.fromHour(23))
+        assertEquals(DayPhase.NIGHT, DayPhase.fromHour(2))
+
+        assertEquals("Clear", LauncherViewModel.weatherConditionLabel(WeatherCondition.CLEAR_DAY))
+        assertEquals("Clear", LauncherViewModel.weatherConditionLabel(WeatherCondition.CLEAR_NIGHT))
+        assertEquals("Partly Cloudy", LauncherViewModel.weatherConditionLabel(WeatherCondition.PARTLY_CLOUDY))
+        assertEquals("Rain", LauncherViewModel.weatherConditionLabel(WeatherCondition.RAIN))
+        assertEquals("Storm", LauncherViewModel.weatherConditionLabel(WeatherCondition.STORM))
+    }
+
+    @Test
     fun watchNext_progressAndRemainingEdgeCases() {
         assertEquals(0f, WatchNextItem.computeProgressFraction(0L, 0L), 0.001f)
         assertEquals(0f, WatchNextItem.computeProgressFraction(1000L, 0L), 0.001f)
@@ -145,16 +166,16 @@ class LauncherLogicTest {
     @Test
     fun updateParser_acceptsOnlyNewerHttpsManifests() {
         val newerJson = """
-            {"versionCode": 6, "versionName": "3.1.0", "apkUrl": "https://limitlesswick.github.io/cinema-glass-launcher/cg.apk", "notes": "Control Center & polish"}
+            {"versionCode": 7, "versionName": "3.2.0", "apkUrl": "https://limitlesswick.github.io/cinema-glass-launcher/cg.apk", "notes": "Ambient polish"}
         """.trimIndent()
-        val parsed = UpdateRepository.parseUpdateInfo(newerJson, currentVersionCode = 5L)
+        val parsed = UpdateRepository.parseUpdateInfo(newerJson, currentVersionCode = 6L)
         assertNotNull(parsed)
-        assertEquals(6, parsed?.versionCode)
-        assertEquals("3.1.0", parsed?.versionName)
+        assertEquals(7, parsed?.versionCode)
+        assertEquals("3.2.0", parsed?.versionName)
 
         // Equal or older returns null
-        assertNull(UpdateRepository.parseUpdateInfo(newerJson, currentVersionCode = 6L))
         assertNull(UpdateRepository.parseUpdateInfo(newerJson, currentVersionCode = 7L))
+        assertNull(UpdateRepository.parseUpdateInfo(newerJson, currentVersionCode = 8L))
 
         // HTTP URL rejected
         val httpJson = """

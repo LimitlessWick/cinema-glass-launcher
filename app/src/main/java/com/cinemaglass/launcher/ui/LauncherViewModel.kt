@@ -9,8 +9,10 @@ import com.cinemaglass.launcher.data.PreferencesRepository
 import com.cinemaglass.launcher.data.UpdateRepository
 import com.cinemaglass.launcher.data.WatchNextRepository
 import com.cinemaglass.launcher.data.WeatherRepository
+import android.view.KeyEvent
 import com.cinemaglass.launcher.model.AppsFilter
 import com.cinemaglass.launcher.model.AudioState
+import com.cinemaglass.launcher.model.DayPhase
 import com.cinemaglass.launcher.model.DockStyle
 import com.cinemaglass.launcher.model.LauncherPrefs
 import com.cinemaglass.launcher.model.LauncherTab
@@ -20,6 +22,7 @@ import com.cinemaglass.launcher.model.TvInputItem
 import com.cinemaglass.launcher.model.UpdateState
 import com.cinemaglass.launcher.model.WatchNextItem
 import com.cinemaglass.launcher.model.WatchNextState
+import com.cinemaglass.launcher.model.WeatherCondition
 import com.cinemaglass.launcher.model.WeatherInfo
 import com.cinemaglass.launcher.system.SystemController
 import kotlinx.coroutines.Job
@@ -31,6 +34,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.File
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
@@ -61,9 +65,10 @@ data class LauncherUiState(
     val reorderingPackage: String? = null,
     val sleepTimerMinutesLeft: Int? = null,
     val sleepBlankActive: Boolean = false,
+    val ambientScreensaverActive: Boolean = false,
     val dockFocusRequestTick: Long = 0L,
     val toastMessage: String? = null,
-    val currentVersionName: String = "3.1.0",
+    val currentVersionName: String = "3.2.0",
     val updateState: UpdateState = UpdateState.Idle
 ) {
     val activeDockStyle: DockStyle
@@ -84,18 +89,29 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     )
     val uiState: StateFlow<LauncherUiState> = _uiState.asStateFlow()
 
-    // High-frequency isolated flows so D-pad focus hops, clock ticks, weather & volume never recompose the root UI
+    // High-frequency isolated flows so D-pad focus hops, clock ticks, weather, volume, day phase & media never recompose root
     private val _focusedApp = MutableStateFlow<TvApp?>(null)
     val focusedApp: StateFlow<TvApp?> = _focusedApp.asStateFlow()
 
     private val _clockText = MutableStateFlow("")
     val clockText: StateFlow<String> = _clockText.asStateFlow()
 
+    private val _dateText = MutableStateFlow("")
+    val dateText: StateFlow<String> = _dateText.asStateFlow()
+
     private val _weather = MutableStateFlow<WeatherInfo?>(null)
     val weather: StateFlow<WeatherInfo?> = _weather.asStateFlow()
 
     private val _audioState = MutableStateFlow(systemController.getAudioState())
     val audioState: StateFlow<AudioState> = _audioState.asStateFlow()
+
+    private val _dayPhase = MutableStateFlow(
+        DayPhase.fromHour(Calendar.getInstance().get(Calendar.HOUR_OF_DAY))
+    )
+    val dayPhase: StateFlow<DayPhase> = _dayPhase.asStateFlow()
+
+    private val _isMediaPlaying = MutableStateFlow(systemController.isMediaPlaying())
+    val isMediaPlaying: StateFlow<Boolean> = _isMediaPlaying.asStateFlow()
 
     @Volatile
     var lastFocusedDockPkg: String? = null
@@ -106,6 +122,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     @Volatile
     private var lastWeatherFetchMs: Long = 0L
+
+    @Volatile
+    private var lastInteractionMs: Long = System.currentTimeMillis()
 
     @Volatile
     private var sleepEndEpochMs: Long? = null
@@ -147,22 +166,41 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 refreshAppsAndWatchNext()
             }
         }
-        // Lightweight clock, sleep timer, weather (30m) & OTA update (6h) ticker
+        // Lightweight clock, day-phase, idle screensaver, sleep timer, weather (30m) & OTA update (6h) ticker
         viewModelScope.launch {
             while (true) {
                 val state = _uiState.value
                 updateClock(state.prefs.use24HourClock)
 
+                val now = System.currentTimeMillis()
+
+                // Check in-app idle screensaver timeout (only when on Home with no open overlays)
+                val idleMin = state.prefs.idleScreensaverMinutes
+                if (idleMin > 0 &&
+                    !state.ambientScreensaverActive &&
+                    !state.sleepBlankActive &&
+                    !state.settingsOpen &&
+                    !state.searchOpen &&
+                    state.appOptionsTarget == null &&
+                    state.detailsTarget == null &&
+                    state.reorderingPackage == null &&
+                    state.activeTab == LauncherTab.HOME &&
+                    now - lastInteractionMs >= idleMin * 60_000L
+                ) {
+                    _uiState.update { it.copy(ambientScreensaverActive = true) }
+                }
+
                 val endMs = sleepEndEpochMs
                 if (endMs != null) {
-                    val remainingMs = endMs - System.currentTimeMillis()
+                    val remainingMs = endMs - now
                     if (remainingMs <= 0L) {
                         sleepEndEpochMs = null
-                        dreamTriggeredAtMs = System.currentTimeMillis()
+                        dreamTriggeredAtMs = now
                         _uiState.update {
                             it.copy(
                                 sleepTimerMinutesLeft = null,
                                 sleepBlankActive = true,
+                                ambientScreensaverActive = false,
                                 reorderingPackage = null,
                                 settingsOpen = false,
                                 searchOpen = false,
@@ -179,7 +217,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                     }
                 }
 
-                val now = System.currentTimeMillis()
                 if (state.prefs.showWeather &&
                     state.networkStatus != NetworkStatus.OFFLINE &&
                     now - lastWeatherFetchMs > WEATHER_REFRESH_INTERVAL_MS
@@ -237,7 +274,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun onResume() {
+        lastInteractionMs = System.currentTimeMillis()
         _audioState.value = systemController.getAudioState()
+        _isMediaPlaying.value = systemController.isMediaPlaying()
         if (_uiState.value.sleepBlankActive && System.currentTimeMillis() - dreamTriggeredAtMs > 5_000L) {
             wakeFromSleep()
         }
@@ -304,15 +343,25 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             val info = weatherRepo.fetchCurrentWeather()
             if (info != null) {
                 _weather.value = info
+                prefsRepo.cacheWeatherForDream(info.tempF, weatherConditionLabel(info.condition))
             }
         }
     }
 
     private fun updateClock(use24h: Boolean) {
+        val now = Date()
         val fmt = if (use24h) "HH:mm" else "h:mm a"
-        val timeStr = SimpleDateFormat(fmt, Locale.getDefault()).format(Date())
+        val timeStr = SimpleDateFormat(fmt, Locale.getDefault()).format(now)
         if (_clockText.value != timeStr) {
             _clockText.value = timeStr
+        }
+        val dateStr = SimpleDateFormat("EEEE, MMMM d", Locale.getDefault()).format(now).uppercase(Locale.getDefault())
+        if (_dateText.value != dateStr) {
+            _dateText.value = dateStr
+        }
+        val phase = DayPhase.fromHour(Calendar.getInstance().get(Calendar.HOUR_OF_DAY))
+        if (_dayPhase.value != phase) {
+            _dayPhase.value = phase
         }
     }
 
@@ -481,6 +530,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun toggleSettings(open: Boolean) {
         if (open) {
             _audioState.value = systemController.getAudioState()
+            _isMediaPlaying.value = systemController.isMediaPlaying()
         }
         _uiState.update {
             it.copy(
@@ -503,6 +553,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         val s = _uiState.value
         return when {
             s.sleepBlankActive -> { wakeFromSleep(); true }
+            s.ambientScreensaverActive -> { dismissAmbientScreensaver(); true }
             s.reorderingPackage != null -> { finishReordering(); true }
             s.appOptionsTarget != null -> {
                 _uiState.update {
@@ -641,6 +692,82 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         showToast(if (enabled) "Backdrop: OLED Black" else "Backdrop: Twilight")
     }
 
+    fun noteUserInteraction() {
+        lastInteractionMs = System.currentTimeMillis()
+    }
+
+    fun playUiSound(isSelect: Boolean = false) {
+        if (_uiState.value.prefs.uiSoundsEnabled) {
+            systemController.playUiSound(isSelect)
+        }
+    }
+
+    fun startAmbientScreensaver() {
+        lastInteractionMs = System.currentTimeMillis()
+        _uiState.update {
+            it.copy(
+                ambientScreensaverActive = true,
+                settingsOpen = false,
+                searchOpen = false,
+                appOptionsTarget = null,
+                detailsTarget = null,
+                reorderingPackage = null
+            )
+        }
+    }
+
+    fun dismissAmbientScreensaver() {
+        lastInteractionMs = System.currentTimeMillis()
+        _uiState.update {
+            it.copy(
+                ambientScreensaverActive = false,
+                dockFocusRequestTick = it.dockFocusRequestTick + 1L
+            )
+        }
+    }
+
+    fun cycleIdleScreensaver() = viewModelScope.launch {
+        val next = nextIdleScreensaverMinutes(_uiState.value.prefs.idleScreensaverMinutes)
+        prefsRepo.setIdleScreensaverMinutes(next)
+        lastInteractionMs = System.currentTimeMillis()
+        showToast(if (next > 0) "Idle screensaver: ${next}m" else "Idle screensaver off")
+    }
+
+    fun setUiSoundsEnabled(enabled: Boolean) = viewModelScope.launch {
+        prefsRepo.setUiSoundsEnabled(enabled)
+        if (enabled) systemController.playUiSound(isSelect = true)
+        showToast(if (enabled) "UI click sounds on" else "UI click sounds off")
+    }
+
+    fun setAutoDayNightTint(enabled: Boolean) = viewModelScope.launch {
+        prefsRepo.setAutoDayNightTint(enabled)
+        showToast(if (enabled) "Auto day/night tint on" else "Auto day/night tint off")
+    }
+
+    fun mediaPlayPause() {
+        systemController.dispatchMediaKey(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
+        viewModelScope.launch {
+            delay(180L)
+            _isMediaPlaying.value = systemController.isMediaPlaying()
+        }
+    }
+
+    fun mediaNext() {
+        systemController.dispatchMediaKey(KeyEvent.KEYCODE_MEDIA_NEXT)
+        viewModelScope.launch {
+            delay(180L)
+            _isMediaPlaying.value = systemController.isMediaPlaying()
+        }
+    }
+
+    fun mediaPrevious() {
+        systemController.dispatchMediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS)
+        viewModelScope.launch {
+            delay(180L)
+            _isMediaPlaying.value = systemController.isMediaPlaying()
+        }
+    }
+
     fun setShowWeather(enabled: Boolean) = viewModelScope.launch {
         prefsRepo.setShowWeather(enabled)
         if (enabled && _weather.value == null) {
@@ -706,6 +833,23 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             in 1..30 -> 60
             in 31..60 -> 90
             else -> null
+        }
+
+        fun nextIdleScreensaverMinutes(currentMinutes: Int): Int = when (currentMinutes) {
+            0 -> 5
+            5 -> 10
+            10 -> 15
+            else -> 0
+        }
+
+        fun weatherConditionLabel(condition: WeatherCondition): String = when (condition) {
+            WeatherCondition.CLEAR_DAY -> "Clear"
+            WeatherCondition.CLEAR_NIGHT -> "Clear"
+            WeatherCondition.PARTLY_CLOUDY -> "Partly Cloudy"
+            WeatherCondition.CLOUDY -> "Cloudy"
+            WeatherCondition.RAIN -> "Rain"
+            WeatherCondition.SNOW -> "Snow"
+            WeatherCondition.STORM -> "Storm"
         }
     }
 }

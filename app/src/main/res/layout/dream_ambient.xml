@@ -3,7 +3,21 @@
     android:id="@+id/dream_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#FF070A12">
+    android:background="#FF000000">
+
+    <ImageView
+        android:id="@+id/dream_backdrop"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="@null"
+        android:scaleType="centerCrop"
+        android:src="@drawable/bg_aerial_twilight" />
+
+    <View
+        android:id="@+id/dream_scrim"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#78070A12" />
 
     <LinearLayout
         android:id="@+id/dream_clock_container"
@@ -14,6 +28,21 @@
         android:layout_marginBottom="64dp"
         android:orientation="vertical">
 
+        <TextView
+            android:id="@+id/dream_weather"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="10dp"
+            android:fontFamily="sans-serif-medium"
+            android:letterSpacing="0.04"
+            android:paddingStart="14dp"
+            android:paddingTop="6dp"
+            android:paddingEnd="14dp"
+            android:paddingBottom="6dp"
+            android:textColor="#EBF5F5F7"
+            android:textSize="14sp"
+            android:visibility="gone" />
+
         <TextClock
             android:id="@+id/dream_time"
             android:layout_width="wrap_content"
@@ -23,8 +52,8 @@
             android:format24Hour="HH:mm"
             android:includeFontPadding="false"
             android:letterSpacing="-0.03"
-            android:textColor="#F0F5F5F7"
-            android:textSize="92sp" />
+            android:textColor="#F2F5F5F7"
+            android:textSize="96sp" />
 
         <TextClock
             android:id="@+id/dream_date"
@@ -36,7 +65,7 @@
             android:format24Hour="EEEE, MMMM d"
             android:letterSpacing="0.16"
             android:textAllCaps="true"
-            android:textColor="#A6F5F5F7"
+            android:textColor="#B8F5F5F7"
             android:textSize="14sp" />
     </LinearLayout>
 </FrameLayout>

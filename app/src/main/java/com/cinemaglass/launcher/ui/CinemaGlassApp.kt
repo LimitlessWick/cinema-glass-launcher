@@ -42,6 +42,9 @@ import com.cinemaglass.launcher.model.LauncherTab
 import com.cinemaglass.launcher.model.UpdateState
 import com.cinemaglass.launcher.ui.components.AppDock
 import com.cinemaglass.launcher.ui.components.AppOptionsCard
+import androidx.compose.animation.core.Animatable
+import androidx.compose.ui.graphics.graphicsLayer
+import com.cinemaglass.launcher.ui.components.AmbientScreensaverOverlay
 import com.cinemaglass.launcher.ui.components.AppsDrawerView
 import com.cinemaglass.launcher.ui.components.AtmosphericBackdrop
 import com.cinemaglass.launcher.ui.components.HeroSpotlight
@@ -66,26 +69,54 @@ fun CinemaGlassApp(
         state.settingsOpen ||
         state.appOptionsTarget != null ||
         state.detailsTarget != null ||
-        state.sleepBlankActive
+        state.sleepBlankActive ||
+        state.ambientScreensaverActive
 
-    LaunchedEffect(state.sleepBlankActive) {
+    // Smooth 180ms Apple-style ease-in on cold launch or waking from sleep / screensaver
+    val wakeAlpha = androidx.compose.runtime.remember { Animatable(0f) }
+    LaunchedEffect(state.sleepBlankActive, state.ambientScreensaverActive) {
         onSleepBlankChanged(state.sleepBlankActive)
+        if (!state.sleepBlankActive && !state.ambientScreensaverActive) {
+            wakeAlpha.snapTo(0.18f)
+            wakeAlpha.animateTo(1f, animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing))
+        }
     }
 
     CinemaGlassTheme {
         Box(
             modifier = Modifier
                 .fillMaxSize()
+                .background(Color.Black)
+                .graphicsLayer { alpha = wakeAlpha.value }
                 .onPreviewKeyEvent { keyEvent ->
                     val isDown = keyEvent.type == KeyEventType.KeyDown
+                    if (isDown) viewModel.noteUserInteraction()
+
                     if (state.sleepBlankActive) {
                         if (isDown) viewModel.wakeFromSleep()
                         return@onPreviewKeyEvent true
                     }
+                    if (state.ambientScreensaverActive) {
+                        if (isDown) viewModel.dismissAmbientScreensaver()
+                        return@onPreviewKeyEvent true
+                    }
+
+                    val keyCode = keyEvent.nativeKeyEvent.keyCode
+                    if (isDown && state.prefs.uiSoundsEnabled) {
+                        when (keyCode) {
+                            KeyEvent.KEYCODE_DPAD_UP,
+                            KeyEvent.KEYCODE_DPAD_DOWN,
+                            KeyEvent.KEYCODE_DPAD_LEFT,
+                            KeyEvent.KEYCODE_DPAD_RIGHT -> viewModel.playUiSound(isSelect = false)
+                            KeyEvent.KEYCODE_DPAD_CENTER,
+                            KeyEvent.KEYCODE_ENTER,
+                            KeyEvent.KEYCODE_NUMPAD_ENTER -> viewModel.playUiSound(isSelect = true)
+                        }
+                    }
 
                     val reorderPkg = state.reorderingPackage
                     if (reorderPkg != null) {
-                        when (keyEvent.nativeKeyEvent.keyCode) {
+                        when (keyCode) {
                             KeyEvent.KEYCODE_DPAD_LEFT -> {
                                 if (isDown) viewModel.reorderPinned(reorderPkg, -1)
                                 return@onPreviewKeyEvent true
@@ -107,7 +138,7 @@ fun CinemaGlassApp(
                     }
 
                     if (!isDown) return@onPreviewKeyEvent false
-                    when (keyEvent.nativeKeyEvent.keyCode) {
+                    when (keyCode) {
                         KeyEvent.KEYCODE_BACK -> viewModel.dismissOverlays()
                         KeyEvent.KEYCODE_MENU -> {
                             val focused = viewModel.focusedApp.value
@@ -128,10 +159,12 @@ fun CinemaGlassApp(
                     }
                 }
         ) {
-            // Single pre-vignetted 1280x720 twilight Aerial backdrop (or pure OLED Black)
+            // Single pre-vignetted 1280x720 twilight Aerial backdrop (or pure OLED Black) + subtle Day/Night tint
             AtmosphericBackdrop(
                 dimMore = state.activeTab != LauncherTab.HOME,
-                oledBlack = state.prefs.oledBackdrop
+                oledBlack = state.prefs.oledBackdrop,
+                autoDayNightTint = state.prefs.autoDayNightTint,
+                dayPhaseFlow = viewModel.dayPhase
             )
 
             Column(
@@ -326,6 +359,7 @@ fun CinemaGlassApp(
                         recentApps = state.recentApps,
                         sleepTimerMinutesLeft = state.sleepTimerMinutesLeft,
                         audioFlow = viewModel.audioState,
+                        mediaPlayingFlow = viewModel.isMediaPlaying,
                         currentVersionName = state.currentVersionName,
                         updateState = state.updateState,
                         onClose = { viewModel.toggleSettings(false) },
@@ -339,10 +373,17 @@ fun CinemaGlassApp(
                         onToggle24h = viewModel::setUse24HourClock,
                         onAdjustVolume = viewModel::adjustVolume,
                         onToggleMute = viewModel::toggleMute,
+                        onMediaPlayPause = viewModel::mediaPlayPause,
+                        onMediaNext = viewModel::mediaNext,
+                        onMediaPrevious = viewModel::mediaPrevious,
+                        onStartScreensaver = viewModel::startAmbientScreensaver,
+                        onCycleIdleScreensaver = viewModel::cycleIdleScreensaver,
                         onCycleSleepTimer = viewModel::cycleSleepTimer,
                         onToggleOledBackdrop = viewModel::setOledBackdrop,
                         onToggleAutoSwitchTabs = viewModel::setAutoSwitchTabs,
                         onToggleShowWeather = viewModel::setShowWeather,
+                        onToggleUiSounds = viewModel::setUiSoundsEnabled,
+                        onToggleAutoDayNight = viewModel::setAutoDayNightTint,
                         onLaunchRecentApp = viewModel::launchApp,
                         onOpenRecentAppInfo = viewModel::openAppInfo,
                         onToggleHomeOverride = viewModel::setHomeOverrideEnabled,
@@ -445,6 +486,21 @@ fun CinemaGlassApp(
                         fontWeight = FontWeight.SemiBold
                     )
                 }
+            }
+
+            // In-app Liquid Glass Ambient Screensaver (Start Now or Idle Timer)
+            AnimatedVisibility(
+                visible = state.ambientScreensaverActive,
+                enter = fadeIn(tween(450)),
+                exit = fadeOut(tween(180))
+            ) {
+                AmbientScreensaverOverlay(
+                    clockFlow = viewModel.clockText,
+                    dateFlow = viewModel.dateText,
+                    weatherFlow = viewModel.weather,
+                    oledBlack = state.prefs.oledBackdrop,
+                    onDismiss = viewModel::dismissAmbientScreensaver
+                )
             }
 
             // Pitch-black Sleep Curtain (dims backlight via MainActivity & wakes on any remote key press)

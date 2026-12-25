@@ -13,6 +13,7 @@ import android.net.NetworkCapabilities
 import android.net.NetworkRequest
 import android.provider.Settings
 import android.speech.RecognizerIntent
+import android.view.KeyEvent
 import com.cinemaglass.launcher.data.PreferencesRepository
 import com.cinemaglass.launcher.model.AudioState
 import com.cinemaglass.launcher.model.NetworkStatus
@@ -94,6 +95,26 @@ class SystemController(
             true
         }.getOrDefault(false)
     }
+
+    fun playUiSound(isSelect: Boolean = false) {
+        runCatching {
+            val am = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return@runCatching
+            val effect = if (isSelect) AudioManager.FX_KEY_CLICK else AudioManager.FX_FOCUS_NAVIGATION_RIGHT
+            am.playSoundEffect(effect, 0.35f)
+        }
+    }
+
+    fun isMediaPlaying(): Boolean = runCatching {
+        val am = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return false
+        am.isMusicActive
+    }.getOrDefault(false)
+
+    fun dispatchMediaKey(keyCode: Int): Boolean = runCatching {
+        val am = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return false
+        am.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, keyCode))
+        am.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, keyCode))
+        true
+    }.getOrDefault(false)
 
     fun isAccessibilityServiceEnabled(): Boolean {
         val expected = ComponentName(context, HomeOverrideAccessibilityService::class.java)

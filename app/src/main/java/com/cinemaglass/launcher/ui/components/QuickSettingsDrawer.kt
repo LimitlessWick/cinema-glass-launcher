@@ -23,6 +23,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.VolumeOff
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.Bluetooth
@@ -31,13 +33,18 @@ import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.DisplaySettings
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.NightsStay
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.SettingsEthernet
 import androidx.compose.material.icons.rounded.SettingsInputHdmi
-import androidx.compose.material.icons.rounded.VolumeOff
-import androidx.compose.material.icons.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material.icons.rounded.WifiOff
 import androidx.compose.material3.Icon
@@ -89,6 +96,7 @@ fun QuickSettingsDrawerPanel(
     recentApps: List<TvApp>,
     sleepTimerMinutesLeft: Int?,
     audioFlow: StateFlow<AudioState>,
+    mediaPlayingFlow: StateFlow<Boolean>,
     currentVersionName: String,
     updateState: UpdateState,
     onClose: () -> Unit,
@@ -102,10 +110,17 @@ fun QuickSettingsDrawerPanel(
     onToggle24h: (Boolean) -> Unit,
     onAdjustVolume: (Int) -> Unit,
     onToggleMute: () -> Unit,
+    onMediaPlayPause: () -> Unit,
+    onMediaNext: () -> Unit,
+    onMediaPrevious: () -> Unit,
+    onStartScreensaver: () -> Unit,
+    onCycleIdleScreensaver: () -> Unit,
     onCycleSleepTimer: () -> Unit,
     onToggleOledBackdrop: (Boolean) -> Unit,
     onToggleAutoSwitchTabs: (Boolean) -> Unit,
     onToggleShowWeather: (Boolean) -> Unit,
+    onToggleUiSounds: (Boolean) -> Unit,
+    onToggleAutoDayNight: (Boolean) -> Unit,
     onLaunchRecentApp: (TvApp) -> Unit,
     onOpenRecentAppInfo: (TvApp) -> Unit,
     onToggleHomeOverride: (Boolean) -> Unit,
@@ -209,6 +224,14 @@ fun QuickSettingsDrawerPanel(
             onToggleMute = onToggleMute
         )
 
+        // Compact Now-Playing Mini Bar (visible when audio is playing in background)
+        NowPlayingCard(
+            mediaPlayingFlow = mediaPlayingFlow,
+            onPlayPause = onMediaPlayPause,
+            onNext = onMediaNext,
+            onPrevious = onMediaPrevious
+        )
+
         // 2-Column Tactile Apple Control Center Squircles
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             ControlSquircle(
@@ -244,6 +267,24 @@ fun QuickSettingsDrawerPanel(
                     Spacer(modifier = Modifier.weight(1f))
                 }
             }
+        }
+
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            ControlSquircle(
+                title = "Screensaver",
+                subtitle = "Start Now",
+                icon = Icons.Rounded.NightsStay,
+                onClick = onStartScreensaver,
+                modifier = Modifier.weight(1f)
+            )
+            ControlSquircle(
+                title = "Idle Timer",
+                subtitle = if (prefs.idleScreensaverMinutes > 0) "${prefs.idleScreensaverMinutes}m" else "Off",
+                icon = Icons.Rounded.Timer,
+                activeBlue = prefs.idleScreensaverMinutes > 0,
+                onClick = onCycleIdleScreensaver,
+                modifier = Modifier.weight(1f)
+            )
         }
 
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -595,6 +636,98 @@ fun QuickSettingsDrawerPanel(
 }
 
 @Composable
+private fun NowPlayingCard(
+    mediaPlayingFlow: StateFlow<Boolean>,
+    onPlayPause: () -> Unit,
+    onNext: () -> Unit,
+    onPrevious: () -> Unit
+) {
+    val isPlaying by mediaPlayingFlow.collectAsStateWithLifecycle()
+    if (!isPlaying) return
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .liquidGlassSurface(RoundedCornerShape(20.dp), Color(0x220A84FF))
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.MusicNote,
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(16.dp)
+            )
+            Text(
+                text = "Now Playing",
+                color = Color.White,
+                fontFamily = FontFamily.SansSerif,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier
+                    .size(30.dp)
+                    .tvGlassFocusable(
+                        isCircle = true,
+                        focusedScale = 1.08f,
+                        focusedBg = Color(0x40FFFFFF),
+                        unfocusedBg = Color(0x22FFFFFF),
+                        showFocusSheen = false,
+                        onClick = onPrevious
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Rounded.SkipPrevious, contentDescription = "Previous", tint = Color.White, modifier = Modifier.size(16.dp))
+            }
+            Box(
+                modifier = Modifier
+                    .size(32.dp)
+                    .tvGlassFocusable(
+                        isCircle = true,
+                        focusedScale = 1.08f,
+                        focusedBg = Color.White,
+                        unfocusedBg = GlassColors.ActivePill,
+                        showUnfocusedBorder = false,
+                        showFocusSheen = false,
+                        onClick = onPlayPause
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                    contentDescription = "Play/Pause",
+                    tint = GlassColors.TextOnLight,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .size(30.dp)
+                    .tvGlassFocusable(
+                        isCircle = true,
+                        focusedScale = 1.08f,
+                        focusedBg = Color(0x40FFFFFF),
+                        unfocusedBg = Color(0x22FFFFFF),
+                        showFocusSheen = false,
+                        onClick = onNext
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Rounded.SkipNext, contentDescription = "Next", tint = Color.White, modifier = Modifier.size(16.dp))
+            }
+        }
+    }
+}
+
+@Composable
 private fun VolumeControlCard(
     audioFlow: StateFlow<AudioState>,
     onAdjustVolume: (Int) -> Unit,
@@ -627,7 +760,7 @@ private fun VolumeControlCard(
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                imageVector = if (audio.isMuted) Icons.Rounded.VolumeOff else Icons.Rounded.VolumeUp,
+                imageVector = if (audio.isMuted) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeUp,
                 contentDescription = if (audio.isMuted) "Unmute" else "Mute",
                 tint = muteTint,
                 modifier = Modifier.size(17.dp)

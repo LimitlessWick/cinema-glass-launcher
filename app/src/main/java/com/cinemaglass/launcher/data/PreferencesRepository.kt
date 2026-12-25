@@ -5,6 +5,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -34,7 +35,10 @@ class PreferencesRepository(private val context: Context) {
             recentPackages = decodeList(p[KEY_RECENT]),
             autoSwitchTabs = p[KEY_AUTO_SWITCH_TABS] ?: true,
             oledBackdrop = p[KEY_OLED_BACKDROP] ?: false,
-            showWeather = p[KEY_SHOW_WEATHER] ?: true
+            showWeather = p[KEY_SHOW_WEATHER] ?: true,
+            uiSoundsEnabled = p[KEY_UI_SOUNDS] ?: false,
+            autoDayNightTint = p[KEY_AUTO_DAY_NIGHT] ?: true,
+            idleScreensaverMinutes = p[KEY_IDLE_SCREENSAVER_MIN] ?: 0
         )
     }
 
@@ -113,6 +117,7 @@ class PreferencesRepository(private val context: Context) {
     }
 
     suspend fun setOledBackdrop(enabled: Boolean) {
+        syncPrefs.edit().putBoolean(SYNC_KEY_OLED_BACKDROP, enabled).apply()
         context.cinemaGlassDataStore.edit { p ->
             p[KEY_OLED_BACKDROP] = enabled
         }
@@ -122,6 +127,30 @@ class PreferencesRepository(private val context: Context) {
         context.cinemaGlassDataStore.edit { p ->
             p[KEY_SHOW_WEATHER] = enabled
         }
+    }
+
+    suspend fun setUiSoundsEnabled(enabled: Boolean) {
+        context.cinemaGlassDataStore.edit { p ->
+            p[KEY_UI_SOUNDS] = enabled
+        }
+    }
+
+    suspend fun setAutoDayNightTint(enabled: Boolean) {
+        context.cinemaGlassDataStore.edit { p ->
+            p[KEY_AUTO_DAY_NIGHT] = enabled
+        }
+    }
+
+    suspend fun setIdleScreensaverMinutes(minutes: Int) {
+        context.cinemaGlassDataStore.edit { p ->
+            p[KEY_IDLE_SCREENSAVER_MIN] = minutes
+        }
+    }
+
+    fun cacheWeatherForDream(tempF: Int, label: String) {
+        syncPrefs.edit()
+            .putString(SYNC_KEY_WEATHER_TEXT, "$tempF° · $label")
+            .apply()
     }
 
     fun setBypassStockUntil(epochMs: Long) {
@@ -135,6 +164,8 @@ class PreferencesRepository(private val context: Context) {
         const val SYNC_PREFS_NAME = "cinemaglass_sync_prefs"
         const val SYNC_KEY_HOME_OVERRIDE = "home_override_enabled"
         const val SYNC_KEY_BYPASS_UNTIL = "bypass_stock_until_ms"
+        const val SYNC_KEY_OLED_BACKDROP = "oled_backdrop"
+        const val SYNC_KEY_WEATHER_TEXT = "dream_weather_text"
 
         private val KEY_PINNED = stringPreferencesKey("pinned_packages")
         private val KEY_HIDDEN = stringSetPreferencesKey("hidden_packages")
@@ -147,6 +178,9 @@ class PreferencesRepository(private val context: Context) {
         private val KEY_AUTO_SWITCH_TABS = booleanPreferencesKey("auto_switch_tabs")
         private val KEY_OLED_BACKDROP = booleanPreferencesKey("oled_backdrop")
         private val KEY_SHOW_WEATHER = booleanPreferencesKey("show_weather")
+        private val KEY_UI_SOUNDS = booleanPreferencesKey("ui_sounds_enabled")
+        private val KEY_AUTO_DAY_NIGHT = booleanPreferencesKey("auto_day_night_tint")
+        private val KEY_IDLE_SCREENSAVER_MIN = intPreferencesKey("idle_screensaver_minutes")
 
         fun recordRecentList(current: List<String>, packageName: String, maxCount: Int = 4): List<String> {
             if (packageName.isBlank() || maxCount <= 0) return emptyList()
