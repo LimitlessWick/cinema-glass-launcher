@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/dream_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#FF06080B">
+
+    <ImageView
+        android:id="@+id/dream_backdrop"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="@null"
+        android:scaleType="centerCrop"
+        android:scaleX="1.08"
+        android:scaleY="1.08"
+        android:src="@drawable/bg_kyoto_lantern" />
+
+    <!-- Calm dark scrim for night viewing on 75-inch QLED -->
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#8805070B" />
+
+    <LinearLayout
+        android:id="@+id/dream_clock_container"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|start"
+        android:layout_marginStart="72dp"
+        android:layout_marginBottom="64dp"
+        android:orientation="vertical">
+
+        <TextClock
+            android:id="@+id/dream_time"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="sans-serif-light"
+            android:format12Hour="h:mm"
+            android:format24Hour="HH:mm"
+            android:includeFontPadding="false"
+            android:letterSpacing="-0.03"
+            android:shadowColor="#99000000"
+            android:shadowDx="0"
+            android:shadowDy="2"
+            android:shadowRadius="14"
+            android:textColor="#F0F5F2EC"
+            android:textSize="92sp" />
+
+        <TextClock
+            android:id="@+id/dream_date"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:fontFamily="sans-serif-medium"
+            android:format12Hour="EEEE, MMMM d"
+            android:format24Hour="EEEE, MMMM d"
+            android:letterSpacing="0.16"
+            android:textAllCaps="true"
+            android:textColor="#B8F5F2EC"
+            android:textSize="15sp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:letterSpacing="0.18"
+            android:text="CINEMA GLASS  ·  AMBIENT"
+            android:textColor="#78F5F2EC"
+            android:textSize="11sp" />
+    </LinearLayout>
+</FrameLayout>

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Frosted glass frame -->
+    <path
+        android:fillColor="#1FFFFFFF"
+        android:pathData="M34,34h40c4.4,0 8,3.6 8,8v24c0,4.4 -3.6,8 -8,8H34c-4.4,0 -8,-3.6 -8,-8V42c0,-4.4 3.6,-8 8,-8z"
+        android:strokeWidth="2.5"
+        android:strokeColor="#E6F5F2EC" />
+    <!-- Warm play prism -->
+    <path
+        android:fillColor="#F5F2EC"
+        android:pathData="M48,45l17,9l-17,9z" />
+    <!-- Subtle dock underline -->
+    <path
+        android:fillColor="#D99B58"
+        android:pathData="M42,82h24a1.5,1.5 0,0 1,0 3h-24a1.5,1.5 0,0 1,0 -3z" />
+</vector>
