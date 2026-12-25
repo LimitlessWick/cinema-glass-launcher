@@ -1,6 +1,6 @@
 {
-  "versionCode": 5,
-  "versionName": "3.0.0",
+  "versionCode": 6,
+  "versionName": "3.1.0",
   "apkUrl": "https://limitlesswick.github.io/cinema-glass-launcher/cg.apk",
-  "notes": "Apple Liquid Glass redesign for Google TV: centered floating glass nav pill, clean Home spotlight with zero badges, specular focus rim, tvOS-style right-edge Control Center squircles, pre-vignetted Aerial twilight canvas, and fast-first 1.6 MB R8 performance."
+  "notes": "Grab-to-Reorder dock, focus memory & overlay focus trapping, instant disk icon cache, auto-switch tabs on focus, live Volume/Mute bar, Sleep Timer with pitch-black curtain, Recent Apps strip, smart Resume pill on Home, minimal top-bar weather, and Twilight / OLED Black backdrop toggle."
 }
