@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cinema Glass Launcher v1.0.0</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 32px;
+      background: radial-gradient(circle at 72% 30%, #2b1d14 0%, #0b0e14 55%, #07080b 100%);
+      color: #f5f2ec;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .card {
+      width: 100%;
+      max-width: 680px;
+      padding: 40px;
+      border-radius: 24px;
+      background: rgba(18, 21, 28, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    }
+    .eyebrow {
+      font-size: 13px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #d99b58;
+      margin-bottom: 10px;
+    }
+    h1 {
+      margin: 0 0 12px;
+      font-family: Georgia, serif;
+      font-size: 42px;
+      font-weight: normal;
+      line-height: 1.08;
+    }
+    p {
+      margin: 0 0 22px;
+      color: #c6cbd5;
+      font-size: 17px;
+      line-height: 1.5;
+    }
+    .btn {
+      display: inline-block;
+      padding: 16px 32px;
+      border-radius: 999px;
+      background: #f5f2ec;
+      color: #0b0e14;
+      text-decoration: none;
+      font-size: 19px;
+      font-weight: 700;
+      border: 3px solid transparent;
+    }
+    .btn:focus, .btn:hover {
+      background: #ffffff;
+      border-color: #d99b58;
+      outline: none;
+    }
+    .meta {
+      margin-top: 26px;
+      padding-top: 18px;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      font-size: 14px;
+      color: #9ea5b3;
+      line-height: 1.65;
+    }
+    code {
+      color: #f5f2ec;
+      background: rgba(255, 255, 255, 0.08);
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="eyebrow">Hisense 75&quot; QD6 · Google TV</div>
+    <h1>Cinema Glass Launcher</h1>
+    <p>Minimal, ad-free home screen with frosted glass dock, dynamic backdrops, Watch Next, Voice Search, and Ambient Mode.</p>
+    <a class="btn" href="cg.apk">Download Cinema Glass v1.0.0 APK (12.6 MB)</a>
+    <div class="meta">
+      Package: <code>com.cinemaglass.launcher</code> · Version: <code>1.0.0</code><br />
+      After installing: open <strong>Cinema Glass → Quick Settings → Accessibility</strong> and turn on <strong>Cinema Glass Home Override</strong> so the remote Home button launches it directly.
+    </div>
+  </main>
+</body>
+</html>
