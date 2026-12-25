@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Cinema Glass Launcher v1.0.0</title>
+  <title>Cinema Glass Launcher v1.1.0</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -19,7 +19,7 @@
     }
     .card {
       width: 100%;
-      max-width: 680px;
+      max-width: 700px;
       padding: 40px;
       border-radius: 24px;
       background: rgba(18, 21, 28, 0.78);
@@ -41,10 +41,17 @@
       line-height: 1.08;
     }
     p {
-      margin: 0 0 22px;
+      margin: 0 0 18px;
       color: #c6cbd5;
-      font-size: 17px;
+      font-size: 16px;
       line-height: 1.5;
+    }
+    ul {
+      margin: 0 0 24px;
+      padding-left: 20px;
+      color: #d5dae3;
+      font-size: 15px;
+      line-height: 1.6;
     }
     .btn {
       display: inline-block;
@@ -80,13 +87,18 @@
 </head>
 <body>
   <main class="card">
-    <div class="eyebrow">Hisense 75&quot; QD6 · Google TV</div>
+    <div class="eyebrow">Hisense 75&quot; QD6 · Google TV · v1.1.0</div>
     <h1>Cinema Glass Launcher</h1>
-    <p>Minimal, ad-free home screen with frosted glass dock, dynamic backdrops, Watch Next, Voice Search, and Ambient Mode.</p>
-    <a class="btn" href="cg.apk">Download Cinema Glass v1.0.0 APK (12.6 MB)</a>
+    <p>Install over v1.0.0 to keep all your pinned apps, theme, and Accessibility Home override.</p>
+    <ul>
+      <li>Crisp <code>XXXHIGH</code> square icons &amp; <code>640×360</code> 16:9 TV banners (zero cropping)</li>
+      <li>New <strong>Dock Style</strong> toggle in Quick Settings (<strong>Square Icons</strong> or <strong>Wide Banners</strong>)</li>
+      <li>Built-in <strong>one-click OTA auto-updater</strong> — future updates download right inside the app</li>
+    </ul>
+    <a class="btn" href="cg.apk">Download Cinema Glass v1.1.0 APK</a>
     <div class="meta">
-      Package: <code>com.cinemaglass.launcher</code> · Version: <code>1.0.0</code><br />
-      After installing: open <strong>Cinema Glass → Quick Settings → Accessibility</strong> and turn on <strong>Cinema Glass Home Override</strong> so the remote Home button launches it directly.
+      Package: <code>com.cinemaglass.launcher</code> · Version: <code>1.1.0</code> (code <code>2</code>)<br />
+      Signed with the same release key as v1.0.0 for seamless in-place upgrades.
     </div>
   </main>
 </body>
