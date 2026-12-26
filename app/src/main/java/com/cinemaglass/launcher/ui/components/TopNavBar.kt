@@ -1,15 +1,17 @@
 package com.cinemaglass.launcher.ui.components
 
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -33,20 +35,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusTarget
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -74,18 +77,17 @@ fun TopNavBar(
     modifier: Modifier = Modifier
 ) {
     val tabRequesters = remember { LauncherTab.entries.associateWith { FocusRequester() } }
-    val tabBounds = remember { mutableStateMapOf<LauncherTab, Pair<Float, Int>>() }
-    val density = LocalDensity.current
+    val tabBounds = remember { mutableStateMapOf<LauncherTab, Pair<Float, Float>>() }
 
     val activeBounds = tabBounds[activeTab]
-    val capsuleOffsetPx by animateDpAsState(
-        targetValue = with(density) { (activeBounds?.first ?: 0f).toDp() },
-        animationSpec = spring(dampingRatio = 0.80f, stiffness = Spring.StiffnessMedium),
+    val capsuleX by animateFloatAsState(
+        targetValue = activeBounds?.first ?: 0f,
+        animationSpec = spring(dampingRatio = 0.90f, stiffness = 360f),
         label = "tabCapsuleX"
     )
-    val capsuleWidthDp by animateDpAsState(
-        targetValue = with(density) { (activeBounds?.second ?: 0).toDp() },
-        animationSpec = spring(dampingRatio = 0.80f, stiffness = Spring.StiffnessMedium),
+    val capsuleW by animateFloatAsState(
+        targetValue = activeBounds?.second ?: 0f,
+        animationSpec = spring(dampingRatio = 0.90f, stiffness = 360f),
         label = "tabCapsuleW"
     )
 
@@ -98,6 +100,9 @@ fun TopNavBar(
             modifier = Modifier
                 .height(46.dp)
                 .liquidGlassSurface(CircleShape, GlassColors.PillBg)
+                .animateContentSize(
+                    animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing)
+                )
                 .padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -124,19 +129,21 @@ fun TopNavBar(
                 )
             }
 
-            // 5 Apple tvOS Liquid Glass tabs with single gliding frosted-white capsule
-            Box(contentAlignment = Alignment.CenterStart) {
-                if (activeBounds != null) {
-                    Box(
-                        modifier = Modifier
-                            .offset { IntOffset(with(density) { capsuleOffsetPx.roundToPx() }, 0) }
-                            .width(capsuleWidthDp)
-                            .height(34.dp)
-                            .clip(CircleShape)
-                            .background(GlassColors.ActivePill)
-                    )
+            // 5 Apple tvOS Liquid Glass tabs with zero-relayout sub-pixel gliding capsule
+            Box(
+                contentAlignment = Alignment.CenterStart,
+                modifier = Modifier.drawBehind {
+                    if (capsuleW > 1f) {
+                        val r = size.height / 2f
+                        drawRoundRect(
+                            color = GlassColors.ActivePill,
+                            topLeft = Offset(capsuleX, 0f),
+                            size = Size(capsuleW, size.height),
+                            cornerRadius = CornerRadius(r, r)
+                        )
+                    }
                 }
-
+            ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -155,12 +162,17 @@ fun TopNavBar(
                 ) {
                     LauncherTab.entries.forEach { tab ->
                         val isSelected = tab == activeTab
+                        val textColor by animateColorAsState(
+                            targetValue = if (isSelected) GlassColors.TextOnLight else GlassColors.TextSecondary,
+                            animationSpec = tween(durationMillis = 160, easing = FastOutSlowInEasing),
+                            label = "tabTextColor"
+                        )
                         Box(
                             modifier = Modifier
                                 .height(34.dp)
                                 .onGloballyPositioned { coords ->
                                     val x = coords.positionInParent().x
-                                    val w = coords.size.width
+                                    val w = coords.size.width.toFloat()
                                     val prev = tabBounds[tab]
                                     if (prev == null || prev.first != x || prev.second != w) {
                                         tabBounds[tab] = x to w
@@ -184,7 +196,7 @@ fun TopNavBar(
                         ) {
                             Text(
                                 text = tab.label,
-                                color = if (isSelected) GlassColors.TextOnLight else GlassColors.TextSecondary,
+                                color = textColor,
                                 fontFamily = FontFamily.SansSerif,
                                 fontSize = 13.sp,
                                 fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium

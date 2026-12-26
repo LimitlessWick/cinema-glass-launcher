@@ -159,7 +159,7 @@ fun AppDock(
         ) {
             LazyRow(
                 state = listState,
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 14.dp),
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -169,15 +169,16 @@ fun AppDock(
                     val requester = tileRequesters.getOrPut(app.packageName) { FocusRequester() }
                     val haloAlpha by animateFloatAsState(
                         targetValue = if (isTileActive && app.accentArgb != null) 0.42f else 0f,
-                        animationSpec = tween(durationMillis = 160, easing = FastOutSlowInEasing),
+                        animationSpec = tween(durationMillis = 150, easing = FastOutSlowInEasing),
                         label = "dockHaloAlpha"
                     )
                     val liftY by animateFloatAsState(
-                        targetValue = if (isGrabbed) -10f else if (isTileActive) -5f else 0f,
-                        animationSpec = tween(durationMillis = 95, easing = FastOutSlowInEasing),
+                        targetValue = if (isGrabbed) -8f else if (isTileActive) -4f else 0f,
+                        animationSpec = tween(durationMillis = 120, easing = FastOutSlowInEasing),
                         label = "dockTileLift"
                     )
 
+                    // Fixed layout slot size prevents neighboring tiles & dock pill from jumping when focus moves
                     Box(
                         modifier = Modifier
                             .animateItem(
@@ -185,6 +186,7 @@ fun AppDock(
                                 placementSpec = tween(durationMillis = 140, easing = FastOutSlowInEasing),
                                 fadeOutSpec = null
                             )
+                            .size(width = tileW, height = tileH)
                             .graphicsLayer {
                                 translationY = liftY
                             },
@@ -194,21 +196,25 @@ fun AppDock(
                             val haloColor = Color(app.accentArgb)
                             Box(
                                 modifier = Modifier
-                                    .size(width = tileW + 22.dp, height = tileH + 18.dp)
-                                    .graphicsLayer { alpha = haloAlpha }
+                                    .matchParentSize()
+                                    .graphicsLayer {
+                                        scaleX = 1.36f
+                                        scaleY = 1.30f
+                                        alpha = haloAlpha
+                                    }
                                     .background(
                                         brush = Brush.radialGradient(
                                             0.0f to haloColor,
-                                            0.62f to haloColor.copy(alpha = 0.25f),
+                                            0.58f to haloColor.copy(alpha = 0.28f),
                                             1.0f to Color.Transparent
                                         ),
-                                        shape = RoundedCornerShape(24.dp)
+                                        shape = RoundedCornerShape(22.dp)
                                     )
                             )
                         }
 
                         val tileMod = Modifier
-                            .size(width = tileW, height = tileH)
+                            .fillMaxSize()
                             .focusRequester(requester)
                             .tvGlassFocusable(
                                 cornerRadius = 15.dp,
