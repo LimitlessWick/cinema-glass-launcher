@@ -114,8 +114,10 @@ fun Modifier.tvGlassFocusable(
     focusedBg: Color = Color.Unspecified,
     unfocusedBg: Color = Color.Transparent,
     showUnfocusedBorder: Boolean = true,
+    showFocusBorder: Boolean = true,
     showFocusSheen: Boolean = true,
     focusedBorderColor: Color = Color.Unspecified,
+    focusDurationMs: Int = 85,
     onFocused: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
     onClick: () -> Unit
@@ -124,7 +126,7 @@ fun Modifier.tvGlassFocusable(
     val isFocused by interactionSource.collectIsFocusedAsState()
     val scale by animateFloatAsState(
         targetValue = if (isFocused) focusedScale else 1f,
-        animationSpec = tween(durationMillis = 85, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = focusDurationMs, easing = FastOutSlowInEasing),
         label = "glassFocusScale"
     )
 
@@ -164,7 +166,7 @@ fun Modifier.tvGlassFocusable(
             when {
                 isFocused && focusedBorderColor != Color.Unspecified ->
                     m.border(2.dp, focusedBorderColor, shape)
-                isFocused -> m.border(1.75.dp, GlassColors.SpecularFocusBorderBrush, shape)
+                isFocused && showFocusBorder -> m.border(1.75.dp, GlassColors.SpecularFocusBorderBrush, shape)
                 showUnfocusedBorder -> m.border(1.dp, GlassColors.BorderSubtle, shape)
                 else -> m
             }

@@ -1,10 +1,7 @@
 package com.cinemaglass.launcher.ui.components
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -61,6 +58,8 @@ import com.cinemaglass.launcher.ui.theme.liquidGlassSurface
 import com.cinemaglass.launcher.ui.theme.tvGlassFocusable
 import kotlinx.coroutines.flow.StateFlow
 
+private val AppleFluidEasing = CubicBezierEasing(0.22f, 1.0f, 0.36f, 1.0f)
+
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun TopNavBar(
@@ -80,14 +79,14 @@ fun TopNavBar(
     val tabBounds = remember { mutableStateMapOf<LauncherTab, Pair<Float, Float>>() }
 
     val activeBounds = tabBounds[activeTab]
-    val capsuleX by animateFloatAsState(
+    val capsuleXState = animateFloatAsState(
         targetValue = activeBounds?.first ?: 0f,
-        animationSpec = tween(durationMillis = 115, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = 190, easing = AppleFluidEasing),
         label = "tabCapsuleX"
     )
-    val capsuleW by animateFloatAsState(
+    val capsuleWState = animateFloatAsState(
         targetValue = activeBounds?.second ?: 0f,
-        animationSpec = tween(durationMillis = 115, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = 190, easing = AppleFluidEasing),
         label = "tabCapsuleW"
     )
 
@@ -107,13 +106,15 @@ fun TopNavBar(
             // Search circle
             Box(
                 modifier = Modifier
-                    .size(32.dp)
+                    .size(34.dp)
                     .tvGlassFocusable(
                         isCircle = true,
-                        focusedScale = 1.08f,
+                        focusedScale = 1.05f,
                         focusedBg = Color(0x30FFFFFF),
                         showUnfocusedBorder = false,
+                        showFocusBorder = false,
                         showFocusSheen = false,
+                        focusDurationMs = 120,
                         onClick = onOpenSearch
                     ),
                 contentAlignment = Alignment.Center
@@ -126,16 +127,17 @@ fun TopNavBar(
                 )
             }
 
-            // 5 Apple tvOS Liquid Glass tabs with zero-relayout fast gliding capsule
+            // 5 Apple tvOS Liquid Glass tabs with draw-phase fluid capsule (0 recompositions per frame)
             Box(
                 contentAlignment = Alignment.CenterStart,
                 modifier = Modifier.drawBehind {
-                    if (capsuleW > 1f) {
+                    val w = capsuleWState.value
+                    if (w > 1f) {
                         val r = size.height / 2f
                         drawRoundRect(
                             color = GlassColors.ActivePill,
-                            topLeft = Offset(capsuleX, 0f),
-                            size = Size(capsuleW, size.height),
+                            topLeft = Offset(capsuleXState.value, 0f),
+                            size = Size(w, size.height),
                             cornerRadius = CornerRadius(r, r)
                         )
                     }
@@ -173,10 +175,11 @@ fun TopNavBar(
                                 .focusRequester(tabRequesters.getValue(tab))
                                 .tvGlassFocusable(
                                     cornerRadius = 999.dp,
-                                    focusedScale = 1.03f,
-                                    focusedBg = if (isSelected) Color.Transparent else Color(0x22FFFFFF),
+                                    focusedScale = 1.0f,
+                                    focusedBg = if (isSelected) Color.Transparent else Color(0x1EFFFFFF),
                                     unfocusedBg = Color.Transparent,
                                     showUnfocusedBorder = false,
+                                    showFocusBorder = false,
                                     showFocusSheen = false,
                                     onFocused = if (autoSwitchTabs && !isSelected) {
                                         { onSelectTab(tab, false) }
@@ -186,12 +189,13 @@ fun TopNavBar(
                                 .padding(horizontal = 16.dp),
                             contentAlignment = Alignment.Center
                         ) {
+                            // Fixed SemiBold weight prevents label width shifts & capsule stutter mid-slide
                             Text(
                                 text = tab.label,
                                 color = if (isSelected) GlassColors.TextOnLight else GlassColors.TextSecondary,
                                 fontFamily = FontFamily.SansSerif,
                                 fontSize = 13.sp,
-                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium
+                                fontWeight = FontWeight.SemiBold
                             )
                         }
                     }
@@ -214,11 +218,13 @@ fun TopNavBar(
                         .height(28.dp)
                         .tvGlassFocusable(
                             cornerRadius = 999.dp,
-                            focusedScale = 1.06f,
+                            focusedScale = 1.05f,
                             focusedBg = Color(0xFF3A9BFF),
                             unfocusedBg = GlassColors.AppleBlue,
                             showUnfocusedBorder = false,
+                            showFocusBorder = false,
                             showFocusSheen = false,
+                            focusDurationMs = 120,
                             onClick = onOpenSettings
                         )
                         .padding(horizontal = 11.dp),
@@ -237,13 +243,15 @@ fun TopNavBar(
             // Hey Google mic orb
             Box(
                 modifier = Modifier
-                    .size(32.dp)
+                    .size(34.dp)
                     .tvGlassFocusable(
                         isCircle = true,
-                        focusedScale = 1.08f,
+                        focusedScale = 1.05f,
                         focusedBg = Color(0x30FFFFFF),
                         showUnfocusedBorder = false,
+                        showFocusBorder = false,
                         showFocusSheen = false,
+                        focusDurationMs = 120,
                         onClick = onVoiceSearch
                     ),
                 contentAlignment = Alignment.Center
@@ -259,13 +267,15 @@ fun TopNavBar(
             // Control Center button
             Box(
                 modifier = Modifier
-                    .size(32.dp)
+                    .size(34.dp)
                     .tvGlassFocusable(
                         isCircle = true,
-                        focusedScale = 1.08f,
+                        focusedScale = 1.05f,
                         focusedBg = Color(0x30FFFFFF),
                         showUnfocusedBorder = false,
+                        showFocusBorder = false,
                         showFocusSheen = false,
+                        focusDurationMs = 120,
                         onClick = onOpenSettings
                     ),
                 contentAlignment = Alignment.Center
