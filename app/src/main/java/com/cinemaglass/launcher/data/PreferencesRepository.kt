@@ -37,7 +37,7 @@ class PreferencesRepository(private val context: Context) {
             oledBackdrop = p[KEY_OLED_BACKDROP] ?: false,
             showWeather = p[KEY_SHOW_WEATHER] ?: true,
             uiSoundsEnabled = p[KEY_UI_SOUNDS] ?: false,
-            autoDayNightTint = p[KEY_AUTO_DAY_NIGHT] ?: true,
+            autoDayNightTint = p[KEY_AUTO_DAY_NIGHT] ?: false,
             idleScreensaverMinutes = p[KEY_IDLE_SCREENSAVER_MIN] ?: 0
         )
     }

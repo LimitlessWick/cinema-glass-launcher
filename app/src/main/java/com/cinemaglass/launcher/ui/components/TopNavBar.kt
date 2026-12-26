@@ -82,12 +82,12 @@ fun TopNavBar(
     val activeBounds = tabBounds[activeTab]
     val capsuleX by animateFloatAsState(
         targetValue = activeBounds?.first ?: 0f,
-        animationSpec = spring(dampingRatio = 0.90f, stiffness = 360f),
+        animationSpec = tween(durationMillis = 115, easing = FastOutSlowInEasing),
         label = "tabCapsuleX"
     )
     val capsuleW by animateFloatAsState(
         targetValue = activeBounds?.second ?: 0f,
-        animationSpec = spring(dampingRatio = 0.90f, stiffness = 360f),
+        animationSpec = tween(durationMillis = 115, easing = FastOutSlowInEasing),
         label = "tabCapsuleW"
     )
 
@@ -100,9 +100,6 @@ fun TopNavBar(
             modifier = Modifier
                 .height(46.dp)
                 .liquidGlassSurface(CircleShape, GlassColors.PillBg)
-                .animateContentSize(
-                    animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing)
-                )
                 .padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -129,7 +126,7 @@ fun TopNavBar(
                 )
             }
 
-            // 5 Apple tvOS Liquid Glass tabs with zero-relayout sub-pixel gliding capsule
+            // 5 Apple tvOS Liquid Glass tabs with zero-relayout fast gliding capsule
             Box(
                 contentAlignment = Alignment.CenterStart,
                 modifier = Modifier.drawBehind {
@@ -162,11 +159,6 @@ fun TopNavBar(
                 ) {
                     LauncherTab.entries.forEach { tab ->
                         val isSelected = tab == activeTab
-                        val textColor by animateColorAsState(
-                            targetValue = if (isSelected) GlassColors.TextOnLight else GlassColors.TextSecondary,
-                            animationSpec = tween(durationMillis = 160, easing = FastOutSlowInEasing),
-                            label = "tabTextColor"
-                        )
                         Box(
                             modifier = Modifier
                                 .height(34.dp)
@@ -196,7 +188,7 @@ fun TopNavBar(
                         ) {
                             Text(
                                 text = tab.label,
-                                color = textColor,
+                                color = if (isSelected) GlassColors.TextOnLight else GlassColors.TextSecondary,
                                 fontFamily = FontFamily.SansSerif,
                                 fontSize = 13.sp,
                                 fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium

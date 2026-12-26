@@ -183,6 +183,6 @@ data class LauncherPrefs(
     val oledBackdrop: Boolean = false,
     val showWeather: Boolean = true,
     val uiSoundsEnabled: Boolean = false,
-    val autoDayNightTint: Boolean = true,
+    val autoDayNightTint: Boolean = false,
     val idleScreensaverMinutes: Int = 0
 )

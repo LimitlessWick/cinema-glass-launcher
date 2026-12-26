@@ -81,7 +81,6 @@ fun AppDock(
     val listState = rememberLazyListState()
     val tileRequesters = remember { mutableMapOf<String, FocusRequester>() }
     val allAppsRequester = remember { FocusRequester() }
-    var activePkg by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(apps) {
         val validKeys = apps.map { it.packageName }.toSet()
@@ -165,77 +164,35 @@ fun AppDock(
             ) {
                 itemsIndexed(apps, key = { _, app -> app.packageName }) { _, app ->
                     val isGrabbed = app.packageName == reorderingPackage
-                    val isTileActive = app.packageName == activePkg || isGrabbed
                     val requester = tileRequesters.getOrPut(app.packageName) { FocusRequester() }
-                    val haloAlpha by animateFloatAsState(
-                        targetValue = if (isTileActive && app.accentArgb != null) 0.42f else 0f,
-                        animationSpec = tween(durationMillis = 150, easing = FastOutSlowInEasing),
-                        label = "dockHaloAlpha"
-                    )
-                    val liftY by animateFloatAsState(
-                        targetValue = if (isGrabbed) -8f else if (isTileActive) -4f else 0f,
-                        animationSpec = tween(durationMillis = 120, easing = FastOutSlowInEasing),
-                        label = "dockTileLift"
-                    )
-
-                    // Fixed layout slot size prevents neighboring tiles & dock pill from jumping when focus moves
-                    Box(
-                        modifier = Modifier
-                            .animateItem(
-                                fadeInSpec = null,
-                                placementSpec = tween(durationMillis = 140, easing = FastOutSlowInEasing),
-                                fadeOutSpec = null
-                            )
-                            .size(width = tileW, height = tileH)
-                            .graphicsLayer {
-                                translationY = liftY
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        if (app.accentArgb != null && haloAlpha > 0.01f) {
-                            val haloColor = Color(app.accentArgb)
-                            Box(
-                                modifier = Modifier
-                                    .matchParentSize()
-                                    .graphicsLayer {
-                                        scaleX = 1.36f
-                                        scaleY = 1.30f
-                                        alpha = haloAlpha
-                                    }
-                                    .background(
-                                        brush = Brush.radialGradient(
-                                            0.0f to haloColor,
-                                            0.58f to haloColor.copy(alpha = 0.28f),
-                                            1.0f to Color.Transparent
-                                        ),
-                                        shape = RoundedCornerShape(22.dp)
-                                    )
-                            )
+                    val tileMod = Modifier
+                        .size(width = tileW, height = tileH)
+                        .let { m ->
+                            if (reorderingPackage != null) {
+                                m.animateItem(
+                                    fadeInSpec = null,
+                                    placementSpec = tween(durationMillis = 120, easing = FastOutSlowInEasing),
+                                    fadeOutSpec = null
+                                )
+                            } else m
                         }
+                        .focusRequester(requester)
+                        .tvGlassFocusable(
+                            cornerRadius = 15.dp,
+                            focusedScale = if (isGrabbed) 1.12f else 1.09f,
+                            unfocusedBg = GlassColors.TileBg,
+                            showFocusSheen = true,
+                            focusedBorderColor = if (isGrabbed) GlassColors.AppleBlue else Color.Unspecified,
+                            onFocused = { onFocusApp(app) },
+                            onLongClick = { if (reorderingPackage == null) onOpenAppOptions(app) },
+                            onClick = {
+                                if (reorderingPackage != null) onFinishReorder()
+                                else onLaunchApp(app)
+                            }
+                        )
 
-                        val tileMod = Modifier
-                            .fillMaxSize()
-                            .focusRequester(requester)
-                            .tvGlassFocusable(
-                                cornerRadius = 15.dp,
-                                focusedScale = if (isGrabbed) 1.12f else 1.09f,
-                                unfocusedBg = GlassColors.TileBg,
-                                showFocusSheen = true,
-                                focusedBorderColor = if (isGrabbed) GlassColors.AppleBlue else Color.Unspecified,
-                                onFocused = {
-                                    activePkg = app.packageName
-                                    onFocusApp(app)
-                                },
-                                onLongClick = { if (reorderingPackage == null) onOpenAppOptions(app) },
-                                onClick = {
-                                    if (reorderingPackage != null) onFinishReorder()
-                                    else onLaunchApp(app)
-                                }
-                            )
-
-                        Box(modifier = tileMod, contentAlignment = Alignment.Center) {
-                            DockTileArtwork(app = app, dockStyle = dockStyle)
-                        }
+                    Box(modifier = tileMod, contentAlignment = Alignment.Center) {
+                        DockTileArtwork(app = app, dockStyle = dockStyle)
                     }
                 }
 
@@ -250,7 +207,6 @@ fun AppDock(
                                 focusedBg = Color(0x36FFFFFF),
                                 unfocusedBg = Color(0x1EFFFFFF),
                                 showFocusSheen = true,
-                                onFocused = { activePkg = null },
                                 onClick = {
                                     if (reorderingPackage != null) onFinishReorder()
                                     else onOpenAllApps()

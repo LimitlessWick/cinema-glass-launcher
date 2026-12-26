@@ -72,14 +72,8 @@ fun CinemaGlassApp(
         state.sleepBlankActive ||
         state.ambientScreensaverActive
 
-    // Smooth 180ms Apple-style ease-in on cold launch or waking from sleep / screensaver
-    val wakeAlpha = androidx.compose.runtime.remember { Animatable(0f) }
-    LaunchedEffect(state.sleepBlankActive, state.ambientScreensaverActive) {
+    LaunchedEffect(state.sleepBlankActive) {
         onSleepBlankChanged(state.sleepBlankActive)
-        if (!state.sleepBlankActive && !state.ambientScreensaverActive) {
-            wakeAlpha.snapTo(0.18f)
-            wakeAlpha.animateTo(1f, animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing))
-        }
     }
 
     CinemaGlassTheme {
@@ -87,7 +81,6 @@ fun CinemaGlassApp(
             modifier = Modifier
                 .fillMaxSize()
                 .background(Color.Black)
-                .graphicsLayer { alpha = wakeAlpha.value }
                 .onPreviewKeyEvent { keyEvent ->
                     val isDown = keyEvent.type == KeyEventType.KeyDown
                     if (isDown) viewModel.noteUserInteraction()
@@ -159,7 +152,7 @@ fun CinemaGlassApp(
                     }
                 }
         ) {
-            // Single pre-vignetted 1280x720 twilight Aerial backdrop (or pure OLED Black) + subtle Day/Night tint
+            // Single pre-vignetted 1280x720 twilight Aerial backdrop (or pure OLED Black)
             AtmosphericBackdrop(
                 dimMore = state.activeTab != LauncherTab.HOME,
                 oledBlack = state.prefs.oledBackdrop,
@@ -190,13 +183,9 @@ fun CinemaGlassApp(
                     onOpenSettings = { viewModel.toggleSettings(true) }
                 )
 
-                Crossfade(
-                    targetState = state.activeTab,
-                    animationSpec = tween(durationMillis = 110, easing = FastOutSlowInEasing),
-                    modifier = Modifier.weight(1f),
-                    label = "tabCrossfade"
-                ) { tab ->
-                    when (tab) {
+                // Instant tab switch avoids rendering two full screens simultaneously during Crossfade
+                Box(modifier = Modifier.weight(1f)) {
+                    when (state.activeTab) {
                         LauncherTab.HOME -> {
                             Column(
                                 modifier = Modifier.fillMaxSize(),
