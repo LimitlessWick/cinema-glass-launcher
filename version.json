@@ -1,6 +1,6 @@
 {
-  "versionCode": 10,
-  "versionName": "3.2.3",
+  "versionCode": 11,
+  "versionName": "3.2.4",
   "apkUrl": "https://limitlesswick.github.io/cinema-glass-launcher/cg.apk",
-  "notes": "Fast-first lag fix: removed root full-screen graphicsLayer, per-focus radial gradient halos & sibling dock recompositions, tab Crossfade dual-screen overdraw, and extra TopNavBar resize animations; defaulted Day/Night tint off for 1-blit Home speed."
+  "notes": "Fluid TopNavBar capsule: animated strictly in the draw phase with zero per-frame recompositions, fixed SemiBold tab weight to prevent mid-slide reflow, and cohesive borderless focus for Search, Home, Apps, Live, Inputs, Library & top-bar orbs."
 }
