@@ -1,6 +1,6 @@
 {
-  "versionCode": 11,
-  "versionName": "3.2.4",
+  "versionCode": 12,
+  "versionName": "3.2.5",
   "apkUrl": "https://limitlesswick.github.io/cinema-glass-launcher/cg.apk",
-  "notes": "Fluid TopNavBar capsule: animated strictly in the draw phase with zero per-frame recompositions, fixed SemiBold tab weight to prevent mid-slide reflow, and cohesive borderless focus for Search, Home, Apps, Live, Inputs, Library & top-bar orbs."
+  "notes": "Fixes Settings -> Check for Updates freeze by keeping a single persistent focusable button across all update states, and replaces the giant app name on Home with a clean tabular-numeral Date + Clock hero (plus Resume pill when available)."
 }
