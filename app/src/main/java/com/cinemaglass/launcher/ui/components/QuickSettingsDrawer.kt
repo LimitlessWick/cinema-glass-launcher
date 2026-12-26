@@ -566,39 +566,36 @@ fun QuickSettingsDrawerPanel(
                 checked = prefs.autoCheckUpdates,
                 onToggle = onToggleAutoUpdates
             )
-            when (updateState) {
-                is UpdateState.Available -> {
-                    GlassActionButton(
-                        label = "Download & Install v${updateState.info.versionName}",
-                        modifier = Modifier.fillMaxWidth(),
-                        primary = true,
-                        onClick = onInstallUpdate
-                    )
-                }
-                is UpdateState.NeedsPermission -> {
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        GlassActionButton("Allow Installs", Modifier.weight(1f), onClick = onOpenInstallPermission)
-                        GlassActionButton("Retry Install", Modifier.weight(1f), onClick = onInstallUpdate)
-                    }
-                }
-                is UpdateState.Checking -> {
-                    GlassActionButton(
-                        label = "Checking…",
-                        modifier = Modifier.fillMaxWidth(),
-                        onClick = {}
-                    )
-                }
-                is UpdateState.Downloading -> {
-                    GlassActionButton(
-                        label = "Downloading… ${(updateState.progress * 100).toInt()}%",
-                        modifier = Modifier.fillMaxWidth(),
-                        onClick = {}
-                    )
-                }
-                else -> {
-                    GlassActionButton("Check for Updates", Modifier.fillMaxWidth(), onClick = onCheckUpdates)
-                }
+            if (updateState is UpdateState.NeedsPermission) {
+                GlassActionButton(
+                    label = "Allow Installs",
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = onOpenInstallPermission
+                )
             }
+            // Keep one persistent button at the same call site across all states so Compose
+            // never destroys the currently focused node during Idle -> Checking -> Available.
+            val primaryLabel = when (updateState) {
+                is UpdateState.Available -> "Download & Install v${updateState.info.versionName}"
+                is UpdateState.NeedsPermission -> "Retry Install"
+                is UpdateState.Checking -> "Checking…"
+                is UpdateState.Downloading -> "Downloading… ${(updateState.progress * 100).toInt()}%"
+                else -> "Check for Updates"
+            }
+            val isPrimaryAction = updateState is UpdateState.Available
+            val primaryClick: () -> Unit = when (updateState) {
+                is UpdateState.Available,
+                is UpdateState.NeedsPermission -> onInstallUpdate
+                is UpdateState.Checking,
+                is UpdateState.Downloading -> ({})
+                else -> onCheckUpdates
+            }
+            GlassActionButton(
+                label = primaryLabel,
+                modifier = Modifier.fillMaxWidth(),
+                primary = isPrimaryAction,
+                onClick = primaryClick
+            )
         }
 
         // Hidden Apps restore (only when non-empty)

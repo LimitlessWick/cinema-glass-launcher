@@ -68,7 +68,7 @@ data class LauncherUiState(
     val ambientScreensaverActive: Boolean = false,
     val dockFocusRequestTick: Long = 0L,
     val toastMessage: String? = null,
-    val currentVersionName: String = "3.2.4",
+    val currentVersionName: String = "3.2.5",
     val updateState: UpdateState = UpdateState.Idle
 ) {
     val activeDockStyle: DockStyle

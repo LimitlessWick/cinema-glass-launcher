@@ -166,16 +166,16 @@ class LauncherLogicTest {
     @Test
     fun updateParser_acceptsOnlyNewerHttpsManifests() {
         val newerJson = """
-            {"versionCode": 11, "versionName": "3.2.4", "apkUrl": "https://limitlesswick.github.io/cinema-glass-launcher/cg.apk", "notes": "Fluid top bar capsule"}
+            {"versionCode": 12, "versionName": "3.2.5", "apkUrl": "https://limitlesswick.github.io/cinema-glass-launcher/cg.apk", "notes": "Persistent update button focus & Clock + Date hero"}
         """.trimIndent()
-        val parsed = UpdateRepository.parseUpdateInfo(newerJson, currentVersionCode = 10L)
+        val parsed = UpdateRepository.parseUpdateInfo(newerJson, currentVersionCode = 11L)
         assertNotNull(parsed)
-        assertEquals(11, parsed?.versionCode)
-        assertEquals("3.2.4", parsed?.versionName)
+        assertEquals(12, parsed?.versionCode)
+        assertEquals("3.2.5", parsed?.versionName)
 
         // Equal or older returns null
-        assertNull(UpdateRepository.parseUpdateInfo(newerJson, currentVersionCode = 11L))
         assertNull(UpdateRepository.parseUpdateInfo(newerJson, currentVersionCode = 12L))
+        assertNull(UpdateRepository.parseUpdateInfo(newerJson, currentVersionCode = 13L))
 
         // HTTP URL rejected
         val httpJson = """

@@ -198,13 +198,12 @@ fun CinemaGlassApp(
                                     contentAlignment = Alignment.CenterStart
                                 ) {
                                     HeroSpotlight(
+                                        clockFlow = viewModel.clockText,
+                                        dateFlow = viewModel.dateText,
                                         focusedAppFlow = viewModel.focusedApp,
                                         fallbackApp = state.pinnedApps.firstOrNull() ?: state.visibleApps.firstOrNull(),
                                         watchNextByPackage = state.watchNextByPackage,
-                                        onLaunchApp = viewModel::launchApp,
-                                        onLaunchWatchNext = viewModel::launchWatchNext,
-                                        onOpenAppOptions = viewModel::openAppOptions,
-                                        onOpenApps = { viewModel.selectTab(LauncherTab.APPS, moveFocusToContent = true) }
+                                        onLaunchWatchNext = viewModel::launchWatchNext
                                     )
                                 }
 
