@@ -180,7 +180,15 @@ fun CinemaGlassApp(
                     onSelectTab = viewModel::selectTab,
                     onOpenSearch = { viewModel.toggleSearch(true) },
                     onVoiceSearch = viewModel::launchVoiceSearch,
-                    onOpenSettings = { viewModel.toggleSettings(true) }
+                    onOpenSettings = { viewModel.toggleSettings(true) },
+                    onMoveDown = {
+                        if (state.activeTab == LauncherTab.HOME) {
+                            viewModel.requestDockFocus()
+                            true
+                        } else {
+                            false
+                        }
+                    }
                 )
 
                 // Instant tab switch avoids rendering two full screens simultaneously during Crossfade

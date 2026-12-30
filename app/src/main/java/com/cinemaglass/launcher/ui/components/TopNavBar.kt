@@ -42,6 +42,10 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import android.view.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.text.TextStyle
@@ -73,8 +77,10 @@ fun TopNavBar(
     onOpenSearch: () -> Unit,
     onVoiceSearch: () -> Unit,
     onOpenSettings: () -> Unit,
+    onMoveDown: (() -> Boolean)? = null,
     modifier: Modifier = Modifier
 ) {
+    val showClock = activeTab != LauncherTab.HOME
     val tabRequesters = remember { LauncherTab.entries.associateWith { FocusRequester() } }
     val tabBounds = remember { mutableStateMapOf<LauncherTab, Pair<Float, Float>>() }
 
@@ -91,7 +97,18 @@ fun TopNavBar(
     )
 
     Row(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .onPreviewKeyEvent { ev ->
+                if (ev.type == KeyEventType.KeyDown &&
+                    ev.nativeKeyEvent.keyCode == KeyEvent.KEYCODE_DPAD_DOWN &&
+                    onMoveDown != null
+                ) {
+                    onMoveDown()
+                } else {
+                    false
+                }
+            },
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -289,16 +306,18 @@ fun TopNavBar(
             }
 
             if (showWeather) {
-                WeatherDisplay(weatherFlow = weatherFlow)
+                WeatherDisplay(weatherFlow = weatherFlow, showTrailingDot = showClock)
             }
 
-            ClockDisplay(clockFlow = clockFlow)
+            if (showClock) {
+                ClockDisplay(clockFlow = clockFlow)
+            }
         }
     }
 }
 
 @Composable
-private fun WeatherDisplay(weatherFlow: StateFlow<WeatherInfo?>) {
+private fun WeatherDisplay(weatherFlow: StateFlow<WeatherInfo?>, showTrailingDot: Boolean) {
     val weather by weatherFlow.collectAsStateWithLifecycle()
     val info = weather ?: return
     val icon = when (info.condition) {
@@ -314,7 +333,7 @@ private fun WeatherDisplay(weatherFlow: StateFlow<WeatherInfo?>) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
-        modifier = Modifier.padding(start = 4.dp)
+        modifier = Modifier.padding(start = 4.dp, end = if (showTrailingDot) 0.dp else 8.dp)
     ) {
         Icon(
             imageVector = icon,
@@ -332,14 +351,16 @@ private fun WeatherDisplay(weatherFlow: StateFlow<WeatherInfo?>) {
                 fontFeatureSettings = "tnum"
             )
         )
-        Text(
-            text = "·",
-            color = GlassColors.TextSecondary.copy(alpha = 0.65f),
-            fontFamily = FontFamily.SansSerif,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.Medium,
-            modifier = Modifier.padding(start = 2.dp)
-        )
+        if (showTrailingDot) {
+            Text(
+                text = "·",
+                color = GlassColors.TextSecondary.copy(alpha = 0.65f),
+                fontFamily = FontFamily.SansSerif,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Medium,
+                modifier = Modifier.padding(start = 2.dp)
+            )
+        }
     }
 }
 

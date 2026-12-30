@@ -68,7 +68,7 @@ data class LauncherUiState(
     val ambientScreensaverActive: Boolean = false,
     val dockFocusRequestTick: Long = 0L,
     val toastMessage: String? = null,
-    val currentVersionName: String = "3.2.5",
+    val currentVersionName: String = "3.2.6",
     val updateState: UpdateState = UpdateState.Idle
 ) {
     val activeDockStyle: DockStyle
@@ -467,6 +467,10 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         if (app.packageName in _uiState.value.prefs.pinnedPackages) {
             lastFocusedDockPkg = app.packageName
         }
+    }
+
+    fun requestDockFocus() {
+        _uiState.update { it.copy(dockFocusRequestTick = it.dockFocusRequestTick + 1L) }
     }
 
     fun launchApp(app: TvApp) {

@@ -89,10 +89,12 @@ fun HeroSpotlight(
                     .widthIn(max = 320.dp)
                     .tvGlassFocusable(
                         cornerRadius = 999.dp,
-                        focusedScale = 1.05f,
-                        focusedBg = Color(0x40FFFFFF),
+                        focusedScale = 1.04f,
+                        focusedBg = Color(0x36FFFFFF),
                         unfocusedBg = GlassColors.PillBg,
+                        showFocusBorder = false,
                         showFocusSheen = false,
+                        focusDurationMs = 120,
                         onClick = { onLaunchWatchNext(resumeItem) }
                     )
                     .padding(horizontal = 18.dp),

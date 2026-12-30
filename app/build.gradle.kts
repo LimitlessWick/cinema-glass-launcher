@@ -12,8 +12,8 @@ android {
         applicationId = "com.cinemaglass.launcher"
         minSdk = 26
         targetSdk = 35
-        versionCode = 12
-        versionName = "3.2.5"
+        versionCode = 13
+        versionName = "3.2.6"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {

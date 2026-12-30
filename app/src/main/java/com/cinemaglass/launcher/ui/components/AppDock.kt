@@ -67,16 +67,8 @@ fun AppDock(
     onOpenAllApps: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val tileW by animateDpAsState(
-        targetValue = if (dockStyle == DockStyle.BANNERS) 116.dp else 68.dp,
-        animationSpec = tween(durationMillis = 120, easing = FastOutSlowInEasing),
-        label = "dockTileW"
-    )
-    val tileH by animateDpAsState(
-        targetValue = if (dockStyle == DockStyle.BANNERS) 66.dp else 68.dp,
-        animationSpec = tween(durationMillis = 120, easing = FastOutSlowInEasing),
-        label = "dockTileH"
-    )
+    val tileW = if (dockStyle == DockStyle.BANNERS) 116.dp else 68.dp
+    val tileH = if (dockStyle == DockStyle.BANNERS) 66.dp else 68.dp
 
     val listState = rememberLazyListState()
     val tileRequesters = remember { mutableMapOf<String, FocusRequester>() }
@@ -152,22 +144,25 @@ fun AppDock(
 
         Box(
             modifier = Modifier.liquidGlassSurface(
-                shape = RoundedCornerShape(26.dp),
+                shape = RoundedCornerShape(28.dp),
                 bgColor = GlassColors.PillBg
             )
         ) {
             LazyRow(
                 state = listState,
-                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 14.dp),
+                contentPadding = PaddingValues(start = 22.dp, end = 22.dp, top = 16.dp, bottom = 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 itemsIndexed(apps, key = { _, app -> app.packageName }) { _, app ->
                     val isGrabbed = app.packageName == reorderingPackage
                     val requester = tileRequesters.getOrPut(app.packageName) { FocusRequester() }
-                    val tileMod = Modifier
-                        .size(width = tileW, height = tileH)
-                        .let { m ->
+                    var tileFocused by remember { mutableStateOf(false) }
+
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.let { m ->
                             if (reorderingPackage != null) {
                                 m.animateItem(
                                     fadeInSpec = null,
@@ -176,49 +171,82 @@ fun AppDock(
                                 )
                             } else m
                         }
-                        .focusRequester(requester)
-                        .tvGlassFocusable(
-                            cornerRadius = 15.dp,
-                            focusedScale = if (isGrabbed) 1.12f else 1.09f,
-                            unfocusedBg = GlassColors.TileBg,
-                            showFocusSheen = true,
-                            focusedBorderColor = if (isGrabbed) GlassColors.AppleBlue else Color.Unspecified,
-                            onFocused = { onFocusApp(app) },
-                            onLongClick = { if (reorderingPackage == null) onOpenAppOptions(app) },
-                            onClick = {
-                                if (reorderingPackage != null) onFinishReorder()
-                                else onLaunchApp(app)
-                            }
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(width = tileW, height = tileH)
+                                .focusRequester(requester)
+                                .tvGlassFocusable(
+                                    cornerRadius = 15.dp,
+                                    focusedScale = if (isGrabbed) 1.11f else 1.08f,
+                                    unfocusedBg = GlassColors.TileBg,
+                                    showFocusBorder = isGrabbed,
+                                    showFocusSheen = true,
+                                    focusedBorderColor = if (isGrabbed) GlassColors.AppleBlue else Color.Unspecified,
+                                    onFocusChanged = { focused -> tileFocused = focused },
+                                    onFocused = { onFocusApp(app) },
+                                    onLongClick = { if (reorderingPackage == null) onOpenAppOptions(app) },
+                                    onClick = {
+                                        if (reorderingPackage != null) onFinishReorder()
+                                        else onLaunchApp(app)
+                                    }
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            DockTileArtwork(app = app, dockStyle = dockStyle)
+                        }
+                        Box(
+                            modifier = Modifier
+                                .size(4.dp)
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(
+                                    when {
+                                        isGrabbed -> GlassColors.AppleBlue
+                                        tileFocused -> Color.White.copy(alpha = 0.92f)
+                                        else -> Color.Transparent
+                                    }
+                                )
                         )
-
-                    Box(modifier = tileMod, contentAlignment = Alignment.Center) {
-                        DockTileArtwork(app = app, dockStyle = dockStyle)
                     }
                 }
 
                 item(key = "all_apps_tile") {
-                    Box(
-                        modifier = Modifier
-                            .size(width = tileH, height = tileH)
-                            .focusRequester(allAppsRequester)
-                            .tvGlassFocusable(
-                                cornerRadius = 15.dp,
-                                focusedScale = 1.09f,
-                                focusedBg = Color(0x36FFFFFF),
-                                unfocusedBg = Color(0x1EFFFFFF),
-                                showFocusSheen = true,
-                                onClick = {
-                                    if (reorderingPackage != null) onFinishReorder()
-                                    else onOpenAllApps()
-                                }
-                            ),
-                        contentAlignment = Alignment.Center
+                    var allAppsFocused by remember { mutableStateOf(false) }
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Apps,
-                            contentDescription = "All Apps",
-                            tint = GlassColors.TextPrimary,
-                            modifier = Modifier.size(26.dp)
+                        Box(
+                            modifier = Modifier
+                                .size(width = tileH, height = tileH)
+                                .focusRequester(allAppsRequester)
+                                .tvGlassFocusable(
+                                    cornerRadius = 15.dp,
+                                    focusedScale = 1.08f,
+                                    focusedBg = Color(0x36FFFFFF),
+                                    unfocusedBg = Color(0x1EFFFFFF),
+                                    showFocusBorder = false,
+                                    showFocusSheen = true,
+                                    onFocusChanged = { focused -> allAppsFocused = focused },
+                                    onClick = {
+                                        if (reorderingPackage != null) onFinishReorder()
+                                        else onOpenAllApps()
+                                    }
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Apps,
+                                contentDescription = "All Apps",
+                                tint = GlassColors.TextPrimary,
+                                modifier = Modifier.size(26.dp)
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .size(4.dp)
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(if (allAppsFocused) Color.White.copy(alpha = 0.92f) else Color.Transparent)
                         )
                     }
                 }
@@ -243,7 +271,7 @@ private fun DockTileArtwork(app: TvApp, dockStyle: DockStyle) {
                 contentDescription = app.label,
                 contentScale = ContentScale.Fit,
                 filterQuality = FilterQuality.Medium,
-                modifier = Modifier.fillMaxSize().padding(8.dp)
+                modifier = Modifier.fillMaxSize().padding(6.dp)
             )
             else -> AppFallbackMonogram(app.label)
         }
@@ -261,14 +289,14 @@ private fun DockTileArtwork(app: TvApp, dockStyle: DockStyle) {
                 contentDescription = app.label,
                 contentScale = ContentScale.Fit,
                 filterQuality = FilterQuality.Medium,
-                modifier = Modifier.fillMaxSize().padding(8.dp)
+                modifier = Modifier.fillMaxSize().padding(5.dp)
             )
             app.tvBanner != null -> Image(
                 bitmap = app.tvBanner,
                 contentDescription = app.label,
                 contentScale = ContentScale.Fit,
                 filterQuality = FilterQuality.Medium,
-                modifier = Modifier.fillMaxSize().padding(4.dp)
+                modifier = Modifier.fillMaxSize().padding(3.dp)
             )
             else -> AppFallbackMonogram(app.label)
         }

@@ -159,8 +159,8 @@ fun QuickSettingsDrawerPanel(
             .liquidGlassSurface(RoundedCornerShape(28.dp), GlassColors.SheetBg)
             .pointerInput(Unit) { detectTapGestures { } }
             .verticalScroll(rememberScrollState())
-            .padding(18.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         // Top pill header
         Row(
@@ -205,10 +205,12 @@ fun QuickSettingsDrawerPanel(
                     .focusRequester(closeFocus)
                     .tvGlassFocusable(
                         isCircle = true,
-                        focusedScale = 1.08f,
+                        focusedScale = 1.06f,
                         focusedBg = GlassColors.TileFocusedBg,
                         unfocusedBg = Color(0x22FFFFFF),
+                        showFocusBorder = false,
                         showFocusSheen = false,
+                        focusDurationMs = 120,
                         onClick = onClose
                     ),
                 contentAlignment = Alignment.Center
@@ -512,7 +514,7 @@ fun QuickSettingsDrawerPanel(
             modifier = Modifier
                 .fillMaxWidth()
                 .liquidGlassSurface(RoundedCornerShape(20.dp), Color(0x18FFFFFF))
-                .padding(14.dp),
+                .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             val statusText = when (updateState) {
@@ -524,17 +526,36 @@ fun QuickSettingsDrawerPanel(
                 is UpdateState.NeedsPermission -> "Allow unknown-app installs"
                 is UpdateState.Error -> "Error: ${updateState.message}"
             }
-            Text(
-                text = statusText,
-                color = when (updateState) {
-                    is UpdateState.Available -> GlassColors.AppleBlue
-                    is UpdateState.Error -> GlassColors.AppleRed
-                    else -> GlassColors.TextPrimary
-                },
-                fontFamily = FontFamily.SansSerif,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold
-            )
+            val dotColor = when (updateState) {
+                is UpdateState.Available -> GlassColors.AppleBlue
+                is UpdateState.UpToDate -> GlassColors.AppleGreen
+                is UpdateState.Error -> GlassColors.AppleRed
+                is UpdateState.Downloading,
+                is UpdateState.Checking -> GlassColors.AppleBlue.copy(alpha = 0.72f)
+                else -> Color(0x66FFFFFF)
+            }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(8.dp)
+                        .clip(CircleShape)
+                        .background(dotColor)
+                )
+                Text(
+                    text = statusText,
+                    color = when (updateState) {
+                        is UpdateState.Available -> GlassColors.AppleBlue
+                        is UpdateState.Error -> GlassColors.AppleRed
+                        else -> GlassColors.TextPrimary
+                    },
+                    fontFamily = FontFamily.SansSerif,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
             if (updateState is UpdateState.Available && updateState.info.notes.isNotBlank()) {
                 Text(
                     text = updateState.info.notes,
@@ -881,21 +902,23 @@ private fun ControlSquircle(
     Column(
         modifier = modifier
             .tvGlassFocusable(
-                cornerRadius = 20.dp,
-                focusedScale = 1.04f,
+                cornerRadius = 18.dp,
+                focusedScale = 1.03f,
                 focusedBg = focusedBg,
                 unfocusedBg = bg,
+                showFocusBorder = false,
                 showFocusSheen = true,
+                focusDurationMs = 110,
                 onClick = onClick
             )
-            .padding(horizontal = 14.dp, vertical = 13.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+            .padding(horizontal = 13.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(5.dp)
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
             tint = Color.White,
-            modifier = Modifier.size(20.dp)
+            modifier = Modifier.size(19.dp)
         )
         Text(
             text = title,
@@ -931,10 +954,12 @@ private fun CompactToggleRow(
                 focusedScale = 1.02f,
                 focusedBg = Color(0x28FFFFFF),
                 unfocusedBg = Color(0x14FFFFFF),
+                showFocusBorder = false,
                 showFocusSheen = false,
+                focusDurationMs = 110,
                 onClick = { onToggle(!checked) }
             )
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .padding(horizontal = 12.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
@@ -975,14 +1000,16 @@ private fun GlassActionButton(
         modifier = modifier
             .tvGlassFocusable(
                 cornerRadius = 12.dp,
-                focusedScale = 1.03f,
+                focusedScale = 1.02f,
                 focusedBg = if (primary) Color.White else Color(0x32FFFFFF),
                 unfocusedBg = if (primary) GlassColors.ActivePill else Color(0x1EFFFFFF),
                 showUnfocusedBorder = !primary,
+                showFocusBorder = false,
                 showFocusSheen = false,
+                focusDurationMs = 110,
                 onClick = onClick
             )
-            .padding(vertical = 9.dp, horizontal = 8.dp),
+            .padding(vertical = 8.dp, horizontal = 8.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(

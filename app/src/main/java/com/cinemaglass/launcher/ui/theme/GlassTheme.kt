@@ -119,6 +119,7 @@ fun Modifier.tvGlassFocusable(
     focusedBorderColor: Color = Color.Unspecified,
     focusDurationMs: Int = 85,
     onFocused: (() -> Unit)? = null,
+    onFocusChanged: ((Boolean) -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
     onClick: () -> Unit
 ): Modifier {
@@ -172,6 +173,7 @@ fun Modifier.tvGlassFocusable(
             }
         }
         .onFocusChanged { state ->
+            onFocusChanged?.invoke(state.isFocused)
             if (state.isFocused) onFocused?.invoke()
         }
         .then(clickMod)
