@@ -1,6 +1,6 @@
 {
-  "versionCode": 12,
-  "versionName": "3.2.5",
+  "versionCode": 13,
+  "versionName": "3.2.6",
   "apkUrl": "https://limitlesswick.github.io/cinema-glass-launcher/cg.apk",
-  "notes": "Fixes Settings -> Check for Updates freeze by keeping a single persistent focusable button across all update states, and replaces the giant app name on Home with a clean tabular-numeral Date + Clock hero (plus Resume pill when available)."
+  "notes": "Polish pass: hides duplicate top-bar clock on Home, adds dock breathing room and a per-tile focus dot, tightens icon fitting, softens borderless focus across Hero & Control Center, wires DPAD_DOWN dock focus memory, and adds a status dot to Software Update."
 }
