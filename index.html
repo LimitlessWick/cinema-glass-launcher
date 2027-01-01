@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Cinema Horizon v4.0.0 — Pure Android Views</title>
+  <title>Horizon Noir v4.1.0 — Pure Android Views</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -14,47 +14,47 @@
       justify-content: center;
       padding: 32px;
       background:
-        radial-gradient(circle at 82% 16%, rgba(212, 175, 106, 0.16), transparent 50%),
-        linear-gradient(180deg, #15161b 0%, #0c0d10 55%, #090a0d 100%);
-      color: #f2f1ee;
+        radial-gradient(ellipse 46% 36% at 50% 106%, rgba(198, 156, 99, 0.28), rgba(180, 137, 82, 0.10) 42%, transparent 74%),
+        linear-gradient(180deg, #111217 0%, #0b0c10 55%, #07080a 100%);
+      color: #f3f2ee;
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
     }
     .card {
       width: 100%;
       max-width: 720px;
       padding: 40px;
-      border-radius: 24px;
-      background: rgba(20, 21, 26, 0.92);
-      border: 1px solid rgba(217, 192, 140, 0.35);
-      box-shadow: 0 28px 68px rgba(0, 0, 0, 0.65);
+      border-radius: 22px;
+      background: rgba(19, 20, 25, 0.94);
+      border: 1px solid rgba(242, 220, 176, 0.45);
+      box-shadow: 0 28px 68px rgba(0, 0, 0, 0.68);
     }
     .eyebrow {
       font-size: 12px;
       letter-spacing: 0.14em;
       text-transform: uppercase;
-      color: #d9c08c;
+      color: #e2c78e;
       font-weight: 600;
       margin-bottom: 10px;
     }
     h1 {
       margin: 0 0 10px;
-      font-size: 44px;
-      font-weight: 600;
-      letter-spacing: -0.025em;
-      line-height: 1.06;
+      font-size: 42px;
+      font-weight: 300;
+      letter-spacing: -0.02em;
+      line-height: 1.08;
     }
     p {
       margin: 0 0 18px;
-      color: rgba(242, 241, 238, 0.72);
-      font-size: 16px;
-      line-height: 1.5;
+      color: rgba(243, 242, 238, 0.72);
+      font-size: 15px;
+      line-height: 1.55;
     }
     ul {
       margin: 0 0 26px;
       padding-left: 20px;
-      color: rgba(242, 241, 238, 0.88);
-      font-size: 15px;
-      line-height: 1.68;
+      color: rgba(243, 242, 238, 0.88);
+      font-size: 14.5px;
+      line-height: 1.7;
     }
     .actions {
       display: flex;
@@ -64,35 +64,35 @@
     }
     .btn {
       display: inline-block;
-      padding: 14px 28px;
+      padding: 13px 26px;
       border-radius: 999px;
-      background: #d9c08c;
-      color: #14120d;
+      background: #e2c78e;
+      color: #12100b;
       text-decoration: none;
-      font-size: 17px;
+      font-size: 16px;
       font-weight: 600;
     }
     .btn:focus, .btn:hover {
-      background: #f0d9a8;
+      background: #f2dcb0;
       outline: 2px solid #ffffff;
     }
     .btn-secondary {
       background: rgba(255, 255, 255, 0.08);
-      color: #f2f1ee;
+      color: #f3f2ee;
       border: 1px solid rgba(255, 255, 255, 0.2);
       font-size: 14px;
-      padding: 13px 20px;
+      padding: 12px 18px;
     }
     .meta {
       margin-top: 26px;
       padding-top: 18px;
       border-top: 1px solid rgba(255, 255, 255, 0.12);
       font-size: 13px;
-      color: rgba(242, 241, 238, 0.6);
+      color: rgba(243, 242, 238, 0.58);
       line-height: 1.65;
     }
     code {
-      color: #f2f1ee;
+      color: #f3f2ee;
       background: rgba(255, 255, 255, 0.1);
       padding: 2px 6px;
       border-radius: 6px;
@@ -101,20 +101,20 @@
 </head>
 <body>
   <main class="card">
-    <div class="eyebrow">Hisense 75&quot; QD6 · Google TV · v4.0.0</div>
-    <h1>Cinema Horizon</h1>
-    <p>Full clean-slate rebuild in <strong>100% pure Android Views</strong> — just <strong>541 KB</strong>, zero Compose runtime, silky 60fps native remote focus.</p>
+    <div class="eyebrow">Hisense 75&quot; QD6 · Google TV · v4.1.0</div>
+    <h1>Horizon Noir</h1>
+    <p>Brandless pure Android Views TV launcher — just <strong>514 KB</strong>, zero Compose runtime, silky 60fps native remote focus.</p>
     <ul>
-      <li><strong>Warm Obsidian &amp; Champagne Gold:</strong> Quiet editorial <code>DATE | TIME · WEATHER</code> header over deep charcoal-obsidian canvas</li>
-      <li><strong>Single Horizontal Ribbon:</strong> Banner-first app cards → warm hairline divider → <strong>All Apps</strong>, <strong>HDMI</strong>, <strong>Live TV</strong> &amp; <strong>Settings</strong> pills</li>
-      <li><strong>Instant Native Overlays:</strong> 5-column All Apps grid, Hold-OK options, HDMI input picker, and a compact right-side Settings sheet</li>
+      <li><strong>Monochrome-to-Color Bloom:</strong> Exact <code>16:9</code> obsidian cards (6 centered on screen) that bloom into full color with an unclipped champagne-gold halo on focus</li>
+      <li><strong>Living Horizon Canvas:</strong> Subtle warm bronze glow along the bottom edge that glides on the GPU beneath your focused card</li>
+      <li><strong>Full Quiet System:</strong> Floating Now Playing pill, Search, 5-column All Apps, Inputs, Grab-to-Reorder, brandless Settings, and OLED Ambient Screensaver</li>
     </ul>
     <div class="actions">
-      <a class="btn" href="cg.apk">Download Cinema Horizon v4.0.0 (541 KB)</a>
-      <a class="btn btn-secondary" href="CinemaHorizon-v4.0.0.apk">CinemaHorizon-v4.0.0.apk</a>
+      <a class="btn" href="cg.apk">Download v4.1.0 (514 KB)</a>
+      <a class="btn btn-secondary" href="HorizonNoir-v4.1.0.apk">HorizonNoir-v4.1.0.apk</a>
     </div>
     <div class="meta">
-      Package: <code>com.cinemaglass.launcher</code> · Version: <code>4.0.0</code> (code <code>14</code>)<br />
+      Package: <code>com.cinemaglass.launcher</code> · Version: <code>4.1.0</code> (code <code>15</code>)<br />
       Signed with the same release key for seamless in-place OTA upgrades.
     </div>
   </main>

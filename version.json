@@ -1,6 +1,6 @@
 {
-  "versionCode": 14,
-  "versionName": "4.0.0",
+  "versionCode": 15,
+  "versionName": "4.1.0",
   "apkUrl": "https://limitlesswick.github.io/cinema-glass-launcher/cg.apk",
-  "notes": "Cinema Horizon v4.0.0: full clean-slate rebuild in pure Android Views (541 KB, zero Compose). Deep obsidian canvas with champagne-gold ambient glow, single horizontal app/HDMI/Live TV/Settings ribbon, silky native 60fps focus, and rock-steady OTA updates."
+  "notes": "Horizon Noir v4.1.0 (514 KB pure Android Views): brandless deep obsidian UI with GPU-gliding bronze horizon glow, exact 16:9 monochrome-to-color bloom cards, aspect-aware banner & squircle icon scaling, Grab-to-Reorder, floating Now Playing pill, slim Volume HUD, Search, All Apps, Inputs, Settings & OLED Ambient Screensaver."
 }
