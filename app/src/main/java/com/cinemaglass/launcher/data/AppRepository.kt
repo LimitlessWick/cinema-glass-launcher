@@ -38,7 +38,7 @@ class AppRepository(private val context: Context) {
 
     private val pm: PackageManager = context.packageManager
     private val ownPackage = context.packageName
-    private val iconCache = mutableMapOf<String, CachedAppVisuals>()
+    private val iconCache = java.util.concurrent.ConcurrentHashMap<String, CachedAppVisuals>()
     private val diskCacheDir = File(context.cacheDir, "app_icons_v1")
 
     /**
@@ -264,7 +264,7 @@ class AppRepository(private val context: Context) {
             val canvas = Canvas(bmp)
             val bg = drawable.background
             val fg = drawable.foreground
-            val pad = (size * 0.16f).toInt()
+            val pad = (size * 0.18f).toInt()
             bg?.let {
                 it.setBounds(-pad, -pad, size + pad, size + pad)
                 it.draw(canvas)

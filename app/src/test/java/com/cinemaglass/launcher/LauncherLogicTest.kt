@@ -166,16 +166,16 @@ class LauncherLogicTest {
     @Test
     fun updateParser_acceptsOnlyNewerHttpsManifests() {
         val newerJson = """
-            {"versionCode": 14, "versionName": "4.0.0", "apkUrl": "https://limitlesswick.github.io/cinema-glass-launcher/cg.apk", "notes": "Cinema Horizon: pure Android Views rebuild"}
+            {"versionCode": 15, "versionName": "4.1.0", "apkUrl": "https://limitlesswick.github.io/cinema-glass-launcher/cg.apk", "notes": "Horizon Noir: brandless pure Android Views TV launcher"}
         """.trimIndent()
-        val parsed = UpdateRepository.parseUpdateInfo(newerJson, currentVersionCode = 13L)
+        val parsed = UpdateRepository.parseUpdateInfo(newerJson, currentVersionCode = 14L)
         assertNotNull(parsed)
-        assertEquals(14, parsed?.versionCode)
-        assertEquals("4.0.0", parsed?.versionName)
+        assertEquals(15, parsed?.versionCode)
+        assertEquals("4.1.0", parsed?.versionName)
 
         // Equal or older returns null
-        assertNull(UpdateRepository.parseUpdateInfo(newerJson, currentVersionCode = 14L))
         assertNull(UpdateRepository.parseUpdateInfo(newerJson, currentVersionCode = 15L))
+        assertNull(UpdateRepository.parseUpdateInfo(newerJson, currentVersionCode = 16L))
 
         // HTTP URL rejected
         val httpJson = """
@@ -198,5 +198,33 @@ class LauncherLogicTest {
         assertTrue(SystemController.isLiveTvApp("com.example.custom", "Plex Live"))
         assertFalse(SystemController.isLiveTvApp("com.android.settings", "Settings"))
         assertFalse(SystemController.isLiveTvApp("com.android.calculator2", "Calculator"))
+    }
+
+    @Test
+    fun bannerAspectClassifier_handlesAllRatiosCleanly() {
+        assertEquals(
+            com.cinemaglass.launcher.ui.horizon.HorizonArtBinder.BannerFitMode.FULL_BLEED_16_9,
+            com.cinemaglass.launcher.ui.horizon.HorizonArtBinder.classifyBannerAspect(320, 180)
+        )
+        assertEquals(
+            com.cinemaglass.launcher.ui.horizon.HorizonArtBinder.BannerFitMode.FULL_BLEED_16_9,
+            com.cinemaglass.launcher.ui.horizon.HorizonArtBinder.classifyBannerAspect(400, 225)
+        )
+        assertEquals(
+            com.cinemaglass.launcher.ui.horizon.HorizonArtBinder.BannerFitMode.FIT_PADDED_WIDE,
+            com.cinemaglass.launcher.ui.horizon.HorizonArtBinder.classifyBannerAspect(400, 120)
+        )
+        assertEquals(
+            com.cinemaglass.launcher.ui.horizon.HorizonArtBinder.BannerFitMode.FIT_PADDED_WIDE,
+            com.cinemaglass.launcher.ui.horizon.HorizonArtBinder.classifyBannerAspect(160, 120)
+        )
+        assertEquals(
+            com.cinemaglass.launcher.ui.horizon.HorizonArtBinder.BannerFitMode.FALLBACK_TO_ICON,
+            com.cinemaglass.launcher.ui.horizon.HorizonArtBinder.classifyBannerAspect(192, 192)
+        )
+        assertEquals(
+            com.cinemaglass.launcher.ui.horizon.HorizonArtBinder.BannerFitMode.FALLBACK_TO_ICON,
+            com.cinemaglass.launcher.ui.horizon.HorizonArtBinder.classifyBannerAspect(0, 0)
+        )
     }
 }

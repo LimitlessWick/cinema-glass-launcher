@@ -176,5 +176,7 @@ data class LauncherPrefs(
     val showWeather: Boolean = true,
     val uiSoundsEnabled: Boolean = false,
     val autoDayNightTint: Boolean = false,
-    val idleScreensaverMinutes: Int = 0
+    val idleScreensaverMinutes: Int = 0,
+    val monochromeIdleCards: Boolean = true,
+    val ambientGlowFollowsFocus: Boolean = true
 )

@@ -9,7 +9,6 @@ import android.graphics.drawable.GradientDrawable
 import android.service.dreams.DreamService
 import android.view.View
 import android.view.animation.AccelerateDecelerateInterpolator
-import android.widget.ImageView
 import android.widget.TextView
 import com.cinemaglass.launcher.R
 import com.cinemaglass.launcher.data.PreferencesRepository
@@ -25,40 +24,31 @@ class CinemaGlassDreamService : DreamService() {
         setContentView(R.layout.dream_ambient)
 
         val prefs = getSharedPreferences(PreferencesRepository.SYNC_PREFS_NAME, Context.MODE_PRIVATE)
-        val oledBlack = prefs.getBoolean(PreferencesRepository.SYNC_KEY_OLED_BACKDROP, false)
         val weatherText = prefs.getString(PreferencesRepository.SYNC_KEY_WEATHER_TEXT, null)
 
-        val backdrop = findViewById<ImageView>(R.id.dream_backdrop)
-        val scrim = findViewById<View>(R.id.dream_scrim)
-        if (oledBlack) {
-            backdrop?.visibility = View.GONE
-            scrim?.visibility = View.GONE
-        } else {
-            backdrop?.visibility = View.VISIBLE
-            scrim?.visibility = View.VISIBLE
+        val glowView = findViewById<View>(R.id.dream_horizon_glow)
+        glowView?.background = GradientDrawable().apply {
+            gradientType = GradientDrawable.RADIAL_GRADIENT
+            setGradientCenter(0.5f, 1.05f)
+            gradientRadius = 720f
+            colors = intArrayOf(0x36C69C63, 0x12B48952, Color.TRANSPARENT)
         }
 
         val weatherView = findViewById<TextView>(R.id.dream_weather)
         if (!weatherText.isNullOrBlank() && weatherView != null) {
-            weatherView.text = weatherText
-            weatherView.background = GradientDrawable().apply {
-                shape = GradientDrawable.RECTANGLE
-                cornerRadius = 999f
-                setColor(Color.parseColor("#4D151B26"))
-                setStroke(1, Color.parseColor("#38FFFFFF"))
-            }
+            weatherView.text = "·  $weatherText"
             weatherView.visibility = View.VISIBLE
         }
 
         val clockBox = findViewById<View>(R.id.dream_clock_container)
         if (clockBox != null) {
-            val driftX = ObjectAnimator.ofFloat(clockBox, View.TRANSLATION_X, 0f, 44f).apply {
-                duration = 42_000L
+            val driftX = ObjectAnimator.ofFloat(clockBox, View.TRANSLATION_X, -22f, 22f).apply {
+                duration = 46_000L
                 repeatMode = ValueAnimator.REVERSE
                 repeatCount = ValueAnimator.INFINITE
             }
-            val driftY = ObjectAnimator.ofFloat(clockBox, View.TRANSLATION_Y, 0f, -26f).apply {
-                duration = 38_000L
+            val driftY = ObjectAnimator.ofFloat(clockBox, View.TRANSLATION_Y, -14f, 14f).apply {
+                duration = 40_000L
                 repeatMode = ValueAnimator.REVERSE
                 repeatCount = ValueAnimator.INFINITE
             }

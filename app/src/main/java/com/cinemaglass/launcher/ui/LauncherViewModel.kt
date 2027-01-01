@@ -66,7 +66,7 @@ data class LauncherUiState(
     val ambientScreensaverActive: Boolean = false,
     val dockFocusRequestTick: Long = 0L,
     val toastMessage: String? = null,
-    val currentVersionName: String = "4.0.0",
+    val currentVersionName: String = "4.1.0",
     val updateState: UpdateState = UpdateState.Idle
 ) {
     val activeDockStyle: DockStyle
@@ -94,8 +94,14 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val _clockText = MutableStateFlow("")
     val clockText: StateFlow<String> = _clockText.asStateFlow()
 
+    private val _screensaverClockText = MutableStateFlow("")
+    val screensaverClockText: StateFlow<String> = _screensaverClockText.asStateFlow()
+
     private val _dateText = MutableStateFlow("")
     val dateText: StateFlow<String> = _dateText.asStateFlow()
+
+    private val _shortDateText = MutableStateFlow("")
+    val shortDateText: StateFlow<String> = _shortDateText.asStateFlow()
 
     private val _weather = MutableStateFlow<WeatherInfo?>(null)
     val weather: StateFlow<WeatherInfo?> = _weather.asStateFlow()
@@ -353,9 +359,18 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         if (_clockText.value != timeStr) {
             _clockText.value = timeStr
         }
+        val saverFmt = if (use24h) "HH:mm" else "h:mm"
+        val saverStr = SimpleDateFormat(saverFmt, Locale.getDefault()).format(now)
+        if (_screensaverClockText.value != saverStr) {
+            _screensaverClockText.value = saverStr
+        }
         val dateStr = SimpleDateFormat("EEEE, MMMM d", Locale.getDefault()).format(now).uppercase(Locale.getDefault())
         if (_dateText.value != dateStr) {
             _dateText.value = dateStr
+        }
+        val shortDate = SimpleDateFormat("EEE · MMM d", Locale.getDefault()).format(now).uppercase(Locale.getDefault())
+        if (_shortDateText.value != shortDate) {
+            _shortDateText.value = shortDate
         }
         val phase = DayPhase.fromHour(Calendar.getInstance().get(Calendar.HOUR_OF_DAY))
         if (_dayPhase.value != phase) {
@@ -748,6 +763,14 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     fun setAutoDayNightTint(enabled: Boolean) = viewModelScope.launch {
         prefsRepo.setAutoDayNightTint(enabled)
         showToast(if (enabled) "Auto day/night tint on" else "Auto day/night tint off")
+    }
+
+    fun setMonochromeIdleCards(enabled: Boolean) = viewModelScope.launch {
+        prefsRepo.setMonochromeIdleCards(enabled)
+    }
+
+    fun setAmbientGlowFollowsFocus(enabled: Boolean) = viewModelScope.launch {
+        prefsRepo.setAmbientGlowFollowsFocus(enabled)
     }
 
     fun mediaPlayPause() {

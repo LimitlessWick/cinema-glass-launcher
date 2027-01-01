@@ -38,7 +38,9 @@ class PreferencesRepository(private val context: Context) {
             showWeather = p[KEY_SHOW_WEATHER] ?: true,
             uiSoundsEnabled = p[KEY_UI_SOUNDS] ?: false,
             autoDayNightTint = p[KEY_AUTO_DAY_NIGHT] ?: false,
-            idleScreensaverMinutes = p[KEY_IDLE_SCREENSAVER_MIN] ?: 0
+            idleScreensaverMinutes = p[KEY_IDLE_SCREENSAVER_MIN] ?: 0,
+            monochromeIdleCards = p[KEY_MONOCHROME_IDLE] ?: true,
+            ambientGlowFollowsFocus = p[KEY_GLOW_FOLLOWS_FOCUS] ?: true
         )
     }
 
@@ -147,9 +149,21 @@ class PreferencesRepository(private val context: Context) {
         }
     }
 
+    suspend fun setMonochromeIdleCards(enabled: Boolean) {
+        context.cinemaGlassDataStore.edit { p ->
+            p[KEY_MONOCHROME_IDLE] = enabled
+        }
+    }
+
+    suspend fun setAmbientGlowFollowsFocus(enabled: Boolean) {
+        context.cinemaGlassDataStore.edit { p ->
+            p[KEY_GLOW_FOLLOWS_FOCUS] = enabled
+        }
+    }
+
     fun cacheWeatherForDream(tempF: Int, label: String) {
         syncPrefs.edit()
-            .putString(SYNC_KEY_WEATHER_TEXT, "$tempF° · $label")
+            .putString(SYNC_KEY_WEATHER_TEXT, "$tempF° ${label.uppercase()}")
             .apply()
     }
 
@@ -181,6 +195,8 @@ class PreferencesRepository(private val context: Context) {
         private val KEY_UI_SOUNDS = booleanPreferencesKey("ui_sounds_enabled")
         private val KEY_AUTO_DAY_NIGHT = booleanPreferencesKey("auto_day_night_tint")
         private val KEY_IDLE_SCREENSAVER_MIN = intPreferencesKey("idle_screensaver_minutes")
+        private val KEY_MONOCHROME_IDLE = booleanPreferencesKey("monochrome_idle_cards")
+        private val KEY_GLOW_FOLLOWS_FOCUS = booleanPreferencesKey("ambient_glow_follows_focus")
 
         fun recordRecentList(current: List<String>, packageName: String, maxCount: Int = 4): List<String> {
             if (packageName.isBlank() || maxCount <= 0) return emptyList()
