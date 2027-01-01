@@ -17,8 +17,6 @@ import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.provider.Settings
 import android.util.DisplayMetrics
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.content.ContextCompat
 import com.cinemaglass.launcher.model.TvApp
 import kotlinx.coroutines.Dispatchers
@@ -32,9 +30,9 @@ import java.io.FileOutputStream
 class AppRepository(private val context: Context) {
 
     private data class CachedAppVisuals(
-        val squareIcon: ImageBitmap?,
+        val squareIcon: Bitmap?,
         val isFullBleedSquare: Boolean,
-        val tvBanner: ImageBitmap?,
+        val tvBanner: Bitmap?,
         val accentArgb: Int?
     )
 
@@ -122,7 +120,7 @@ class AppRepository(private val context: Context) {
             val cachedBitmap = runCatching { BitmapFactory.decodeFile(cachedIconFile.absolutePath) }.getOrNull()
             if (cachedBitmap != null) {
                 val cachedBanner = if (bannerFile.exists()) {
-                    runCatching { BitmapFactory.decodeFile(bannerFile.absolutePath)?.asImageBitmap() }.getOrNull()
+                    runCatching { BitmapFactory.decodeFile(bannerFile.absolutePath)?.let { it } }.getOrNull()
                 } else null
                 val cachedAccent = if (accentFile.exists()) {
                     runCatching { accentFile.readText().trim().toIntOrNull() }.getOrNull()
@@ -132,7 +130,7 @@ class AppRepository(private val context: Context) {
                     }
                 }
                 return CachedAppVisuals(
-                    squareIcon = cachedBitmap.asImageBitmap(),
+                    squareIcon = cachedBitmap,
                     isFullBleedSquare = isFullBleed,
                     tvBanner = cachedBanner,
                     accentArgb = cachedAccent
@@ -191,9 +189,9 @@ class AppRepository(private val context: Context) {
         }
 
         return CachedAppVisuals(
-            squareIcon = squareIcon?.asImageBitmap(),
+            squareIcon = squareIcon?.let { it },
             isFullBleedSquare = isFullBleed,
-            tvBanner = tvBanner?.asImageBitmap(),
+            tvBanner = tvBanner?.let { it },
             accentArgb = accentArgb
         )
     }

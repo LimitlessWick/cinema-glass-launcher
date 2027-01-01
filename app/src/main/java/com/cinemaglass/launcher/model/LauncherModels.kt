@@ -1,16 +1,14 @@
 package com.cinemaglass.launcher.model
 
-import androidx.compose.runtime.Immutable
-import androidx.compose.ui.graphics.ImageBitmap
+import android.graphics.Bitmap
 
-@Immutable
 data class TvApp(
     val packageName: String,
     val label: String,
     val isLeanback: Boolean,
-    val squareIcon: ImageBitmap?,
+    val squareIcon: Bitmap?,
     val isFullBleedSquare: Boolean,
-    val tvBanner: ImageBitmap?,
+    val tvBanner: Bitmap?,
     val accentArgb: Int? = null
 )
 
@@ -24,7 +22,6 @@ enum class DockStyle(val id: String, val label: String) {
     }
 }
 
-@Immutable
 data class UpdateInfo(
     val versionCode: Int,
     val versionName: String,
@@ -42,7 +39,6 @@ sealed interface UpdateState {
     data class Error(val message: String) : UpdateState
 }
 
-@Immutable
 data class WatchNextItem(
     val id: Long,
     val title: String,
@@ -85,7 +81,6 @@ data class WatchNextItem(
     }
 }
 
-@Immutable
 data class TvInputItem(
     val id: String,
     val label: String,
@@ -118,7 +113,6 @@ enum class AppsFilter(val label: String) {
     SIDELOADED("Sideloaded")
 }
 
-@Immutable
 data class AudioState(
     val volume: Int = 0,
     val maxVolume: Int = 15,
@@ -147,7 +141,6 @@ enum class WeatherCondition {
     STORM
 }
 
-@Immutable
 data class WeatherInfo(
     val tempF: Int,
     val condition: WeatherCondition
@@ -169,14 +162,13 @@ enum class DayPhase {
     }
 }
 
-@Immutable
 data class LauncherPrefs(
     val pinnedPackages: List<String> = emptyList(),
     val hiddenPackages: Set<String> = emptySet(),
     val use24HourClock: Boolean = false,
     val homeOverrideEnabled: Boolean = true,
     val dockSeeded: Boolean = false,
-    val dockStyle: String = "icons",
+    val dockStyle: String = "banners",
     val autoCheckUpdates: Boolean = true,
     val recentPackages: List<String> = emptyList(),
     val autoSwitchTabs: Boolean = true,

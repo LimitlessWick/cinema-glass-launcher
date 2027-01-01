@@ -1,7 +1,6 @@
 package com.cinemaglass.launcher.ui
 
 import android.app.Application
-import androidx.compose.runtime.Immutable
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.cinemaglass.launcher.data.AppRepository
@@ -38,7 +37,6 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
-@Immutable
 data class LauncherUiState(
     val allApps: List<TvApp> = emptyList(),
     val visibleApps: List<TvApp> = emptyList(),
@@ -68,7 +66,7 @@ data class LauncherUiState(
     val ambientScreensaverActive: Boolean = false,
     val dockFocusRequestTick: Long = 0L,
     val toastMessage: String? = null,
-    val currentVersionName: String = "3.2.6",
+    val currentVersionName: String = "4.0.0",
     val updateState: UpdateState = UpdateState.Idle
 ) {
     val activeDockStyle: DockStyle
