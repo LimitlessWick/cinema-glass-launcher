@@ -1,6 +1,6 @@
 {
-  "versionCode": 15,
-  "versionName": "4.1.0",
+  "versionCode": 16,
+  "versionName": "4.2.0",
   "apkUrl": "https://limitlesswick.github.io/cinema-glass-launcher/cg.apk",
-  "notes": "Horizon Noir v4.1.0 (514 KB pure Android Views): brandless deep obsidian UI with GPU-gliding bronze horizon glow, exact 16:9 monochrome-to-color bloom cards, aspect-aware banner & squircle icon scaling, Grab-to-Reorder, floating Now Playing pill, slim Volume HUD, Search, All Apps, Inputs, Settings & OLED Ambient Screensaver."
+  "notes": "Dusk Horizon v4.2.0 (547 KB pure Android Views): 2x5 Home App Wall (10 pinned apps with 2D Grab-to-Reorder), atmospheric dusk mountain ridge backdrop, thin hero clock header, exact 16:9 zero-crop banner & auto-fit card text scaling, and Auto-Fill 10 Home Apps."
 }
