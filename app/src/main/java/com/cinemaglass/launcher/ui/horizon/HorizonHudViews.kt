@@ -82,6 +82,8 @@ class HorizonNowPlayingPill(
         meta.addView(
             TextView(ctx).apply {
                 text = "Now Playing"
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
                 setTextColor(HorizonTheme.TEXT_PRIMARY)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
@@ -90,6 +92,8 @@ class HorizonNowPlayingPill(
         meta.addView(
             TextView(ctx).apply {
                 text = "Background Audio"
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
                 setTextColor(HorizonTheme.TEXT_SECONDARY)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
                 typeface = Typeface.create("sans-serif", Typeface.NORMAL)

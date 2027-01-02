@@ -237,37 +237,20 @@ class HorizonFocusRimDrawable(
 }
 
 /**
- * Living Horizon Noir canvas:
- * - Static pre-baked charcoal-obsidian gradient (or pure OLED black)
- * - GPU-transformed child layer holding a warm bronze horizon glow along the bottom edge
- *   that gently glides horizontally to follow your focused app card with zero redraws!
+ * Living Dusk Horizon canvas:
+ * - Pre-vignetted 1280x720 dusk mountain ridge photograph (single 1-blit GPU draw, 33 KB JPEG)
+ *   or pure #000000 OLED Black when toggled in Settings
+ * - GPU-transformed warm bronze horizon glow layer that gently glides horizontally
+ *   beneath whichever app column you focus (zero redraws, pure translationX)
  */
 class HorizonLivingCanvas(context: Context) : FrameLayout(context) {
 
     private var oledBlack: Boolean = false
     private var followFocus: Boolean = true
 
-    private val baseLayer = object : View(context) {
-        private val paint = Paint(Paint.DITHER_FLAG)
-
-        override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
-            super.onSizeChanged(w, h, oldw, oldh)
-            if (w <= 0 || h <= 0) return
-            paint.shader = LinearGradient(
-                0f, 0f, 0f, h.toFloat(),
-                intArrayOf(HorizonTheme.BG_TOP, HorizonTheme.BG_MID, HorizonTheme.BG_BOTTOM),
-                floatArrayOf(0f, 0.55f, 1f),
-                Shader.TileMode.CLAMP
-            )
-        }
-
-        override fun onDraw(canvas: Canvas) {
-            if (oledBlack) {
-                canvas.drawColor(HorizonTheme.BG_OLED)
-            } else {
-                canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint)
-            }
-        }
+    private val duskPhotoLayer = android.widget.ImageView(context).apply {
+        scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
+        setImageResource(com.cinemaglass.launcher.R.drawable.bg_dusk_horizon)
     }
 
     private val bronzeGlowLayer = object : View(context) {
@@ -278,14 +261,14 @@ class HorizonLivingCanvas(context: Context) : FrameLayout(context) {
             if (w <= 0 || h <= 0) return
             glowPaint.shader = RadialGradient(
                 w * 0.5f,
-                h * 1.06f,
-                w * 0.42f,
+                h * 1.04f,
+                w * 0.44f,
                 intArrayOf(
                     HorizonTheme.BRONZE_GLOW_CORE,
                     HorizonTheme.BRONZE_GLOW_MID,
                     Color.TRANSPARENT
                 ),
-                floatArrayOf(0f, 0.42f, 1f),
+                floatArrayOf(0f, 0.44f, 1f),
                 Shader.TileMode.CLAMP
             )
         }
@@ -296,9 +279,10 @@ class HorizonLivingCanvas(context: Context) : FrameLayout(context) {
     }
 
     init {
+        setBackgroundColor(HorizonTheme.BG_OLED)
         clipChildren = false
         addView(
-            baseLayer,
+            duskPhotoLayer,
             LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         )
         addView(
@@ -306,17 +290,15 @@ class HorizonLivingCanvas(context: Context) : FrameLayout(context) {
             LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.BOTTOM)
         )
         bronzeGlowLayer.setLayerType(LAYER_TYPE_HARDWARE, null)
+        bronzeGlowLayer.alpha = 0.62f
     }
 
     fun configure(oledBlack: Boolean, followFocus: Boolean) {
-        val changed = this.oledBlack != oledBlack
         this.oledBlack = oledBlack
         this.followFocus = followFocus
-        if (changed) {
-            baseLayer.invalidate()
-        }
+        duskPhotoLayer.visibility = if (oledBlack) View.GONE else View.VISIBLE
         bronzeGlowLayer.animate()
-            .alpha(if (oledBlack) 0.45f else 1f)
+            .alpha(if (oledBlack) 0.42f else 0.62f)
             .setDuration(240L)
             .start()
         if (!followFocus) {

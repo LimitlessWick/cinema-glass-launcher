@@ -75,9 +75,9 @@ class MainActivity : ComponentActivity() {
     private lateinit var rootFrame: FrameLayout
     private lateinit var livingCanvas: HorizonLivingCanvas
 
-    // Top bar (brandless: quiet date/time/weather left, 4 minimal orbs right)
-    private lateinit var dateClockTextView: TextView
-    private lateinit var weatherTextView: TextView
+    // Top architectural header (brandless: large serene clock + date/weather left, 4 orbs right)
+    private lateinit var heroClockView: TextView
+    private lateinit var heroSubtitleView: TextView
     private lateinit var searchOrb: HorizonUi.OrbButton
     private lateinit var appsOrb: HorizonUi.OrbButton
     private lateinit var inputsOrb: HorizonUi.OrbButton
@@ -114,6 +114,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var settingsOverlay: FrameLayout
     private lateinit var settingsSheet: ScrollView
     private lateinit var settingsVersionText: TextView
+    private lateinit var settingsFillWallRow: LinearLayout
     private lateinit var settingsWifiRow: LinearLayout
     private lateinit var settingsIdleSaverRow: LinearLayout
     private lateinit var settingsSleepRow: LinearLayout
@@ -246,7 +247,7 @@ class MainActivity : ComponentActivity() {
         }
         rootFrame.addView(livingCanvas)
 
-        // 2. Main Home Layer (brandless)
+        // 2. Main Home Layer (Dusk Horizon 1A: brandless hero clock + 4 orbs + 2x5 App Wall)
         val homeColumn = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutParams = FrameLayout.LayoutParams(
@@ -254,19 +255,19 @@ class MainActivity : ComponentActivity() {
                 ViewGroup.LayoutParams.MATCH_PARENT
             )
             setPadding(
-                HorizonTheme.dp(this@MainActivity, 44f),
-                HorizonTheme.dp(this@MainActivity, 32f),
-                HorizonTheme.dp(this@MainActivity, 44f),
-                HorizonTheme.dp(this@MainActivity, 34f)
+                HorizonTheme.dp(this@MainActivity, 40f),
+                HorizonTheme.dp(this@MainActivity, 28f),
+                HorizonTheme.dp(this@MainActivity, 40f),
+                HorizonTheme.dp(this@MainActivity, 18f)
             )
             clipChildren = false
             clipToPadding = false
         }
 
-        // Top Bar: quiet date & time on left, 4 circular utility orbs on right
+        // Top Architectural Header: large thin hero clock + date/weather left, 4 clean orbs right
         val topRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
+            gravity = Gravity.TOP
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
@@ -275,36 +276,38 @@ class MainActivity : ComponentActivity() {
             clipToPadding = false
         }
 
-        val leftMeta = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        val leftHero = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginStart = HorizonTheme.dp(this@MainActivity, 6f)
+            }
         }
 
-        dateClockTextView = TextView(this).apply {
-            setTextColor(HorizonTheme.TEXT_SECONDARY)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
-            letterSpacing = 0.08f
+        heroClockView = TextView(this).apply {
+            setTextColor(HorizonTheme.TEXT_PRIMARY)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 64f)
+            letterSpacing = -0.02f
             fontFeatureSettings = "tnum"
-            typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+            includeFontPadding = false
+            typeface = Typeface.create("sans-serif-thin", Typeface.NORMAL)
         }
 
-        weatherTextView = TextView(this).apply {
+        heroSubtitleView = TextView(this).apply {
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
             ).apply {
-                marginStart = HorizonTheme.dp(this@MainActivity, 10f)
+                topMargin = HorizonTheme.dp(this@MainActivity, 4f)
             }
-            setTextColor(HorizonTheme.TEXT_MUTED)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            setTextColor(HorizonTheme.TEXT_SECONDARY)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+            letterSpacing = 0.14f
             fontFeatureSettings = "tnum"
             typeface = Typeface.create("sans-serif", Typeface.NORMAL)
-            visibility = View.GONE
         }
 
-        leftMeta.addView(dateClockTextView)
-        leftMeta.addView(weatherTextView)
+        leftHero.addView(heroClockView)
+        leftHero.addView(heroSubtitleView)
 
         val moveDownFromTop: () -> Boolean = {
             if (nowPlayingPill.visibility == View.VISIBLE) {
@@ -318,6 +321,12 @@ class MainActivity : ComponentActivity() {
         val rightOrbs = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = HorizonTheme.dp(this@MainActivity, 8f)
+            }
             clipChildren = false
             clipToPadding = false
         }
@@ -340,11 +349,11 @@ class MainActivity : ComponentActivity() {
         rightOrbs.addView(inputsOrb.root)
         rightOrbs.addView(settingsOrb.root)
 
-        topRow.addView(leftMeta)
+        topRow.addView(leftHero)
         topRow.addView(rightOrbs)
         homeColumn.addView(topRow)
 
-        // Upper-middle calm breathing room (houses optional floating Now Playing pill & reorder banner)
+        // Scenic dusk mountain ridge horizon band (houses optional floating Now Playing pill & reorder banner)
         val midSpace = FrameLayout(this).apply {
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
@@ -364,7 +373,7 @@ class MainActivity : ComponentActivity() {
                 true
             }
         ).apply {
-            (layoutParams as FrameLayout.LayoutParams).topMargin = HorizonTheme.dp(this@MainActivity, 38f)
+            (layoutParams as FrameLayout.LayoutParams).gravity = Gravity.CENTER
         }
         midSpace.addView(nowPlayingPill)
 
@@ -374,7 +383,7 @@ class MainActivity : ComponentActivity() {
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
             ).apply {
-                bottomMargin = HorizonTheme.dp(this@MainActivity, 10f)
+                bottomMargin = HorizonTheme.dp(this@MainActivity, 6f)
             }
             setPadding(
                 HorizonTheme.dp(this@MainActivity, 16f),
@@ -391,7 +400,7 @@ class MainActivity : ComponentActivity() {
         midSpace.addView(reorderBanner)
         homeColumn.addView(midSpace)
 
-        // Lower Horizon Noir Ribbon — centered WRAP_CONTENT for 1-6 apps, smooth scroll for 7+
+        // Commanding 2-row x 5-column Monochrome-to-Color Bloom Home App Wall
         ribbonAdapter = HorizonRibbonAdapter(
             onAppClick = { app -> viewModel.launchApp(app) },
             onAppLongClick = { app -> showAppOptions(app) },
@@ -400,7 +409,7 @@ class MainActivity : ComponentActivity() {
                 viewModel.focusApp(app)
                 glideHorizonGlowToView(cardView)
             },
-            onMoveUp = {
+            onMoveUpFromFirstRow = {
                 if (nowPlayingPill.visibility == View.VISIBLE) {
                     nowPlayingPill.focusPrimaryControl()
                 } else {
@@ -418,23 +427,20 @@ class MainActivity : ComponentActivity() {
 
         ribbonRecycler = RecyclerView(this).apply {
             layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                HorizonTheme.dp(this@MainActivity, 134f)
-            ).apply {
-                gravity = Gravity.CENTER_HORIZONTAL
-            }
-            layoutManager = LinearLayoutManager(this@MainActivity, LinearLayoutManager.HORIZONTAL, false)
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                HorizonTheme.dp(this@MainActivity, 294f)
+            )
+            layoutManager = GridLayoutManager(this@MainActivity, HorizonRibbonAdapter.COLUMNS)
             adapter = ribbonAdapter
-            addItemDecoration(HorizontalGapDecoration(HorizonTheme.dp(this@MainActivity, 6f)))
             itemAnimator = null
             overScrollMode = View.OVER_SCROLL_NEVER
             clipChildren = false
             clipToPadding = false
             setPadding(
-                HorizonTheme.dp(this@MainActivity, 10f),
-                HorizonTheme.dp(this@MainActivity, 14f),
-                HorizonTheme.dp(this@MainActivity, 10f),
-                HorizonTheme.dp(this@MainActivity, 8f)
+                HorizonTheme.dp(this@MainActivity, 2f),
+                HorizonTheme.dp(this@MainActivity, 8f),
+                HorizonTheme.dp(this@MainActivity, 2f),
+                HorizonTheme.dp(this@MainActivity, 4f)
             )
             descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
         }
@@ -1034,6 +1040,16 @@ class MainActivity : ComponentActivity() {
         updateSoundsToggle = soundsSet
         col.addView(soundsRow)
 
+        settingsFillWallRow = HorizonUi.makeActionRow(
+            this,
+            title = "Auto-Fill 10 Home Apps",
+            leadingIcon = HorizonIconKind.APPS_GRID,
+            showChevron = true
+        ) {
+            viewModel.fillHomeWallToTen()
+        }.apply { visibility = View.GONE }
+        col.addView(settingsFillWallRow)
+
         col.addView(HorizonUi.makeSectionLabel(this, "Screensaver & Sleep"))
         col.addView(
             HorizonUi.makeActionRow(
@@ -1217,25 +1233,26 @@ class MainActivity : ComponentActivity() {
                 launch {
                     viewModel.dateText.collect { fullDate ->
                         latestFullDate = fullDate
+                        renderHeaderClock()
                         renderScreensaverText()
                     }
                 }
                 launch {
                     viewModel.clockText.collect { clock ->
                         latestClock = clock
-                        renderHeaderClock()
                     }
                 }
                 launch {
                     viewModel.screensaverClockText.collect { saverClock ->
                         latestSaverClock = saverClock
+                        renderHeaderClock()
                         renderScreensaverText()
                     }
                 }
                 launch {
                     viewModel.weather.collect { info ->
                         latestWeather = info
-                        renderWeather(info, latestState.prefs.showWeather)
+                        renderHeaderClock()
                         renderScreensaverText()
                     }
                 }
@@ -1254,10 +1271,13 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun renderHeaderClock() {
-        dateClockTextView.text = if (latestShortDate.isNotBlank()) {
-            "$latestShortDate    $latestClock"
+        heroClockView.text = latestSaverClock.ifBlank { latestClock }
+        val w = latestWeather
+        heroSubtitleView.text = if (latestState.prefs.showWeather && w != null) {
+            val cond = LauncherViewModel.weatherConditionLabel(w.condition).uppercase()
+            if (latestFullDate.isNotBlank()) "$latestFullDate  ·  ${w.tempF}° $cond" else "${w.tempF}° $cond"
         } else {
-            latestClock
+            latestFullDate
         }
     }
 
@@ -1275,7 +1295,7 @@ class MainActivity : ComponentActivity() {
             oledBlack = state.prefs.oledBackdrop,
             followFocus = state.prefs.ambientGlowFollowsFocus
         )
-        renderWeather(latestWeather, state.prefs.showWeather)
+        renderHeaderClock()
         renderScreensaverText()
         renderUpdateUi(state.updateState, state.currentVersionName)
 
@@ -1287,7 +1307,7 @@ class MainActivity : ComponentActivity() {
         sleepCurtain.visibility = if (state.sleepBlankActive) View.VISIBLE else View.GONE
         screensaverOverlay.setActive(state.ambientScreensaverActive)
 
-        // Grab-to-reorder floating banner
+        // Grab-to-reorder floating banner (supports 2D Left/Right/Up/Down across rows 1 & 2)
         val reorderPkg = state.reorderingPackage
         val justFinishedReorder = wasReordering && reorderPkg == null
         wasReordering = reorderPkg != null
@@ -1295,14 +1315,14 @@ class MainActivity : ComponentActivity() {
         if (reorderPkg != null) {
             val moving = state.pinnedApps.firstOrNull { it.packageName == reorderPkg }
             if (moving != null) {
-                reorderBanner.text = "◀ ▶  Moving ${moving.label}  ·  OK to place"
+                reorderBanner.text = "◀ ▲ ▼ ▶  Moving ${moving.label}  ·  OK to place"
                 reorderBanner.visibility = View.VISIBLE
             }
         } else {
             reorderBanner.visibility = View.GONE
         }
 
-        // Ribbon updates ONLY when pinned apps / monochrome mode / reorder state changes
+        // Home App Wall updates ONLY when pinned apps / monochrome mode / reorder state changes
         val ribbonSig = buildString {
             state.pinnedApps.forEach { append(it.packageName).append(',') }
             append('|').append(state.prefs.monochromeIdleCards)
@@ -1323,6 +1343,13 @@ class MainActivity : ComponentActivity() {
                 initialFocusDone = true
                 ribbonRecycler.post { restoreRibbonFocus(reorderPkg) }
             }
+        }
+
+        // Show one-click Auto-Fill in Settings if user has fewer than 10 pinned apps on the 2x5 wall
+        settingsFillWallRow.visibility = if (state.pinnedApps.size < 10 && state.visibleApps.size > state.pinnedApps.size) {
+            View.VISIBLE
+        } else {
+            View.GONE
         }
 
         // All Apps grid updates ONLY when filtered list, pinned set, filter, or monochrome mode changes
@@ -1390,15 +1417,6 @@ class MainActivity : ComponentActivity() {
                 showToast(msg)
             }
         }
-    }
-
-    private fun renderWeather(info: WeatherInfo?, show: Boolean) {
-        if (!show || info == null) {
-            weatherTextView.visibility = View.GONE
-            return
-        }
-        weatherTextView.visibility = View.VISIBLE
-        weatherTextView.text = "·  ${info.tempF}°"
     }
 
     private fun renderUpdateUi(updateState: UpdateState, versionName: String) {
@@ -1618,7 +1636,7 @@ class MainActivity : ComponentActivity() {
         )
         if (isPinned && pinned.size > 1 && appsOverlay.visibility != View.VISIBLE && searchOverlay.visibility != View.VISIBLE) {
             optionsButtonsContainer.addView(
-                HorizonUi.makeActionRow(this, "Move Left / Right", leadingIcon = HorizonIconKind.REORDER) {
+                HorizonUi.makeActionRow(this, "Move App", leadingIcon = HorizonIconKind.REORDER) {
                     optionsOverlay.visibility = View.GONE
                     viewModel.startReordering(app.packageName)
                 }

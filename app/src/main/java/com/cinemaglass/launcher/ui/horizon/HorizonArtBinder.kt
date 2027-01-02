@@ -5,6 +5,9 @@ import android.graphics.Bitmap
 import android.graphics.ColorFilter
 import android.graphics.Outline
 import android.graphics.Rect
+import android.graphics.Typeface
+import android.text.TextUtils
+import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -12,25 +15,30 @@ import android.view.ViewOutlineProvider
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.TextView
+import androidx.core.widget.TextViewCompat
 import androidx.recyclerview.widget.RecyclerView
 import com.cinemaglass.launcher.model.TvApp
 
 /**
- * FrameLayout that locks its height to an exact aspect ratio (e.g., 16:9) of its measured width,
- * guaranteeing zero banner distortion or cropping across all TV screen densities.
+ * FrameLayout that locks its inner content area (excluding optional halo bleed on all sides)
+ * to an exact aspect ratio (e.g., 16:9), guaranteeing zero banner distortion or text cropping
+ * across all TV screen densities while keeping outer focus halos pixel-aligned.
  */
 class AspectFrameLayout(
     context: Context,
-    private val aspectRatio: Float = 16f / 9f
+    private val aspectRatio: Float = 16f / 9f,
+    private val bleedPx: Int = 0
 ) : FrameLayout(context) {
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val width = MeasureSpec.getSize(widthMeasureSpec)
         if (width > 0 && MeasureSpec.getMode(widthMeasureSpec) != MeasureSpec.UNSPECIFIED) {
-            val height = (width / aspectRatio).toInt().coerceAtLeast(1)
+            val contentW = (width - bleedPx * 2).coerceAtLeast(1)
+            val contentH = (contentW / aspectRatio).toInt().coerceAtLeast(1)
+            val totalH = contentH + bleedPx * 2
             super.onMeasure(
                 MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
-                MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY)
+                MeasureSpec.makeMeasureSpec(totalH, MeasureSpec.EXACTLY)
             )
         } else {
             super.onMeasure(widthMeasureSpec, heightMeasureSpec)
@@ -57,12 +65,14 @@ class HorizontalGapDecoration(private val gapPx: Int) : RecyclerView.ItemDecorat
 }
 
 /**
- * Smart aspect-aware artwork binder for Horizon Noir 16:9 cards:
- * - True 16:9 banners (aspect 1.55..2.0): full-bleed CENTER_CROP clipped to card corners
- * - Odd-ratio wide banners (1.25..1.55 or > 2.0): FIT_CENTER with breathing padding (zero logo cutoff)
+ * Smart aspect-aware artwork binder for Horizon Noir exact 16:9 cards:
+ * - Standard 16:9 TV banners (aspect 1.70..1.86): FIT_CENTER with 0dp padding inside an exact 16:9
+ *   cardBody -> fills edge-to-edge with ZERO pixels or logo text ever cropped!
+ * - Non-standard wide banners (1.25..1.70 or > 1.86): FIT_CENTER with 7dp breathing padding so
+ *   edge text never touches or clips against rounded corners.
  * - Square icons (or mis-aspect square banners): centered squircle ImageView (rounded corners for
- *   full-bleed adaptive icons, unclipped FIT_CENTER for transparent logos)
- * - Fallback: crisp 2-letter monogram
+ *   full-bleed adaptive icons, unclipped FIT_CENTER for transparent logos).
+ * - Fallback text: auto-sized centered TextView with safe inner padding so text always fits inside.
  */
 object HorizonArtBinder {
 
@@ -85,7 +95,7 @@ object HorizonArtBinder {
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
             )
-            scaleType = ImageView.ScaleType.CENTER_CROP
+            scaleType = ImageView.ScaleType.FIT_CENTER
             clipToOutline = true
             outlineProvider = object : ViewOutlineProvider() {
                 override fun getOutline(view: View, outline: Outline) {
@@ -101,14 +111,27 @@ object HorizonArtBinder {
             visibility = View.GONE
         }
 
+        val padX = HorizonTheme.dp(ctx, 12f)
+        val padY = HorizonTheme.dp(ctx, 8f)
         val monogramView = TextView(ctx).apply {
             layoutParams = FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                Gravity.CENTER
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
             )
+            gravity = Gravity.CENTER
+            setPadding(padX, padY, padX, padY)
+            includeFontPadding = false
+            maxLines = 2
+            ellipsize = TextUtils.TruncateAt.END
             setTextColor(HorizonTheme.TEXT_PRIMARY)
-            textSize = 18f
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(
+                this,
+                9,
+                16,
+                1,
+                TypedValue.COMPLEX_UNIT_SP
+            )
             visibility = View.GONE
         }
 
@@ -125,7 +148,7 @@ object HorizonArtBinder {
         if (width <= 0 || height <= 0) return BannerFitMode.FALLBACK_TO_ICON
         val aspect = width.toFloat() / height.toFloat()
         return when {
-            aspect in 1.55f..2.05f -> BannerFitMode.FULL_BLEED_16_9
+            aspect in 1.70f..1.86f -> BannerFitMode.FULL_BLEED_16_9
             aspect >= 1.25f -> BannerFitMode.FIT_PADDED_WIDE
             else -> BannerFitMode.FALLBACK_TO_ICON
         }
@@ -137,17 +160,17 @@ object HorizonArtBinder {
 
         when {
             banner != null && mode == BannerFitMode.FULL_BLEED_16_9 -> {
-                // Standard 16:9 TV banner — fills edge-to-edge cleanly
+                // Exact 16:9 TV banner inside exact 16:9 cardBody: FIT_CENTER fills edge-to-edge with ZERO text crop
                 views.bannerView.visibility = View.VISIBLE
                 views.iconView.visibility = View.GONE
                 views.monogramView.visibility = View.GONE
                 views.bannerView.setPadding(0, 0, 0, 0)
-                views.bannerView.scaleType = ImageView.ScaleType.CENTER_CROP
+                views.bannerView.scaleType = ImageView.ScaleType.FIT_CENTER
                 views.bannerView.setImageBitmap(banner)
             }
             banner != null && mode == BannerFitMode.FIT_PADDED_WIDE -> {
-                // Non-standard wide banner (e.g. 4:3 or ultra-wide) — preserve entire logo without slicing
-                val pad = HorizonTheme.dp(ctx, 6f)
+                // Non-standard wide banner (e.g. 2:1, 16:10, 4:3) — inset padding keeps all text cleanly inside
+                val pad = HorizonTheme.dp(ctx, 7f)
                 views.bannerView.visibility = View.VISIBLE
                 views.iconView.visibility = View.GONE
                 views.monogramView.visibility = View.GONE
@@ -159,14 +182,14 @@ object HorizonArtBinder {
                 bindSquareIcon(ctx, views, app.squareIcon, app.isFullBleedSquare)
             }
             banner != null -> {
-                // App provided a square/portrait bitmap as its banner — treat it cleanly as a centered icon
+                // App provided a square/portrait bitmap as its banner — treat cleanly as centered icon
                 bindSquareIcon(ctx, views, banner, isFullBleed = false)
             }
             else -> {
                 views.bannerView.visibility = View.GONE
                 views.iconView.visibility = View.GONE
                 views.monogramView.visibility = View.VISIBLE
-                views.monogramView.text = app.label.take(2).uppercase()
+                views.monogramView.text = app.label
             }
         }
     }

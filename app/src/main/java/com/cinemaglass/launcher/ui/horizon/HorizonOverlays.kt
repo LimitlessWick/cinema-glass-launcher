@@ -313,8 +313,12 @@ object HorizonUi {
         }
 
         val label = TextView(ctx).apply {
-            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginEnd = HorizonTheme.dp(ctx, 10f)
+            }
             text = title
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
             setTextColor(HorizonTheme.TEXT_PRIMARY)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f)
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)

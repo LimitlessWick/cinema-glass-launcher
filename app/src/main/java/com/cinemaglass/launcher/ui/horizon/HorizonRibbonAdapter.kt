@@ -18,17 +18,18 @@ import androidx.recyclerview.widget.RecyclerView
 import com.cinemaglass.launcher.model.TvApp
 
 /**
- * Horizon Noir pure-View monochrome-to-color bloom card ribbon.
- * - Exact 16:9 card body (128x72dp) wrapped in a 4dp halo bleed frame (136x80dp)
- *   so 6 cards fit cleanly centered on a 960x540dp Android TV with zero clipping.
- * - Smart aspect-aware HorizonArtBinder keeps banners full-bleed without slicing logos
- *   and frames square adaptive icons as sleek centered squircles.
+ * Dusk Horizon 2-row x 5-column monochrome-to-color bloom Home App Wall adapter.
+ * - Uses AspectFrameLayout (exact 16:9) + 4dp unclipped gold halo bleed + HorizonArtBinder
+ *   so 10 large app cards fill the 75" screen cleanly with zero distortion or clipping.
+ * - Unfocused cards stay calm dark translucent monochrome glass with quiet muted labels;
+ *   focused card blooms into full vibrant color with a crisp champagne-gold halo and lift.
+ * - Supports full 2D D-pad Grab-to-Reorder (Left/Right = ±1, Up/Down = ±5 across rows).
  */
 class HorizonRibbonAdapter(
     private val onAppClick: (TvApp) -> Unit,
     private val onAppLongClick: (TvApp) -> Unit,
     private val onAppFocused: (TvApp, View, Int) -> Unit,
-    private val onMoveUp: () -> Boolean,
+    private val onMoveUpFromFirstRow: () -> Boolean,
     private val onReorderStep: (TvApp, Int) -> Unit,
     private val onFinishReorder: () -> Unit
 ) : RecyclerView.Adapter<HorizonRibbonAdapter.CardHolder>() {
@@ -62,23 +63,30 @@ class HorizonRibbonAdapter(
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): CardHolder {
         val ctx = parent.context
         val bleed = HorizonTheme.dp(ctx, HALO_BLEED_DP)
-        val cardW = HorizonTheme.dp(ctx, CARD_W_DP)
-        val cardH = HorizonTheme.dp(ctx, CARD_H_DP)
-        val slotW = cardW + bleed * 2
-        val slotH = cardH + bleed * 2
 
         val column = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
-            layoutParams = RecyclerView.LayoutParams(slotW, ViewGroup.LayoutParams.WRAP_CONTENT)
+            layoutParams = RecyclerView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply {
+                val mx = HorizonTheme.dp(ctx, 5f)
+                val mt = HorizonTheme.dp(ctx, 4f)
+                val mb = HorizonTheme.dp(ctx, 10f)
+                setMargins(mx, mt, mx, mb)
+            }
             clipChildren = false
             clipToPadding = false
             isFocusable = false
         }
 
-        // Outer focusable container includes 4dp bleed on all sides for unclipped gold aura
-        val cardSlot = FrameLayout(ctx).apply {
-            layoutParams = LinearLayout.LayoutParams(slotW, slotH)
+        // Outer focusable slot computes exact 16:9 inner cardBody height + 4dp bleed on all sides
+        val cardSlot = AspectFrameLayout(ctx, 16f / 9f, bleed).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
             isFocusable = true
             isFocusableInTouchMode = false
             isClickable = true
@@ -88,10 +96,15 @@ class HorizonRibbonAdapter(
         }
 
         val cardBody = FrameLayout(ctx).apply {
-            layoutParams = FrameLayout.LayoutParams(cardW, cardH, Gravity.CENTER)
+            layoutParams = FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            ).apply {
+                setMargins(bleed, bleed, bleed, bleed)
+            }
             background = HorizonTheme.cardDrawable(
                 ctx,
-                HorizonTheme.CARD_IDLE_BG,
+                0xD91A1C21.toInt(),
                 HorizonTheme.CARD_IDLE_BORDER,
                 1f,
                 CARD_RADIUS_DP
@@ -119,21 +132,22 @@ class HorizonRibbonAdapter(
         cardSlot.addView(cardBody)
         cardSlot.addView(focusHalo)
 
-        // Quiet label visible ONLY on focus so idle ribbon remains serene
+        val labelPadX = HorizonTheme.dp(ctx, 8f)
         val label = TextView(ctx).apply {
             layoutParams = LinearLayout.LayoutParams(
-                cardW,
-                HorizonTheme.dp(ctx, 20f)
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
             ).apply {
-                topMargin = HorizonTheme.dp(ctx, 6f)
+                topMargin = HorizonTheme.dp(ctx, 4f)
             }
+            minHeight = HorizonTheme.dp(ctx, 19f)
+            setPadding(labelPadX, 0, labelPadX, 0)
             gravity = Gravity.CENTER
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
-            setTextColor(HorizonTheme.TEXT_PRIMARY)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+            setTextColor(HorizonTheme.TEXT_SECONDARY)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
             typeface = Typeface.create("sans-serif", Typeface.NORMAL)
-            alpha = 0f
         }
 
         column.addView(cardSlot)
@@ -149,7 +163,6 @@ class HorizonRibbonAdapter(
 
         holder.cardSlot.contentDescription = app.label
         holder.label.text = if (isGrabbed) "◀  ${app.label}  ▶" else app.label
-        holder.label.setTextColor(if (isGrabbed) HorizonTheme.GOLD_ACCENT else HorizonTheme.TEXT_PRIMARY)
 
         HorizonArtBinder.bind(ctx, holder.artViews, app)
 
@@ -200,8 +213,14 @@ class HorizonRibbonAdapter(
                         onReorderStep(app, +1)
                         true
                     }
-                    KeyEvent.KEYCODE_DPAD_UP,
-                    KeyEvent.KEYCODE_DPAD_DOWN -> true
+                    KeyEvent.KEYCODE_DPAD_UP -> {
+                        onReorderStep(app, -COLUMNS)
+                        true
+                    }
+                    KeyEvent.KEYCODE_DPAD_DOWN -> {
+                        onReorderStep(app, +COLUMNS)
+                        true
+                    }
                     KeyEvent.KEYCODE_DPAD_CENTER,
                     KeyEvent.KEYCODE_ENTER,
                     KeyEvent.KEYCODE_BACK -> {
@@ -216,7 +235,10 @@ class HorizonRibbonAdapter(
                     onAppLongClick(app)
                     true
                 }
-                KeyEvent.KEYCODE_DPAD_UP -> onMoveUp()
+                KeyEvent.KEYCODE_DPAD_UP -> {
+                    val pos = holder.bindingAdapterPosition.takeIf { it >= 0 } ?: position
+                    if (pos < COLUMNS) onMoveUpFromFirstRow() else false
+                }
                 else -> false
             }
         }
@@ -258,28 +280,35 @@ class HorizonRibbonAdapter(
             val ctx = cardSlot.context
             val active = focused || grabbed
             val targetScale = when {
-                grabbed -> 1.11f
-                focused -> 1.09f
+                grabbed -> 1.09f
+                focused -> 1.07f
                 else -> 1f
             }
             val targetLiftY = when {
-                grabbed -> -HorizonTheme.dpF(ctx, 7f)
-                focused -> -HorizonTheme.dpF(ctx, 3.5f)
+                grabbed -> -HorizonTheme.dpF(ctx, 5f)
+                focused -> -HorizonTheme.dpF(ctx, 2.5f)
                 else -> 0f
             }
             val targetSat = if (active || !monochromeIdle) 1f else 0.06f
-            val targetArtAlpha = if (active) 1f else if (monochromeIdle) 0.58f else 0.85f
+            val targetArtAlpha = if (active) 1f else if (monochromeIdle) 0.58f else 0.86f
             val targetHaloAlpha = if (active) 1f else 0f
-            val targetLabelAlpha = if (active) 1f else 0f
+            val targetLabelAlpha = if (active) 1f else 0.68f
 
             cardBody.background = HorizonTheme.cardDrawable(
                 ctx,
-                if (active) HorizonTheme.CARD_FOCUS_BG else HorizonTheme.CARD_IDLE_BG,
+                if (active) HorizonTheme.CARD_FOCUS_BG else 0xD91A1C21.toInt(),
                 if (active) Color.TRANSPARENT else HorizonTheme.CARD_IDLE_BORDER,
                 if (active) 0f else 1f,
                 CARD_RADIUS_DP
             )
             cardSlot.elevation = if (active) HorizonTheme.dpF(ctx, 16f) else 0f
+            label.setTextColor(
+                when {
+                    grabbed -> HorizonTheme.GOLD_ACCENT
+                    focused -> HorizonTheme.TEXT_PRIMARY
+                    else -> HorizonTheme.TEXT_SECONDARY
+                }
+            )
 
             if (!animate) {
                 cancelAllAnimations()
@@ -341,8 +370,7 @@ class HorizonRibbonAdapter(
     }
 
     companion object {
-        const val CARD_W_DP = 128f
-        const val CARD_H_DP = 72f
+        const val COLUMNS = 5
         const val CARD_RADIUS_DP = 12f
         const val HALO_BLEED_DP = 4f
     }

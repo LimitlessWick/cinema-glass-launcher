@@ -78,8 +78,8 @@ class HorizonAppGridAdapter(
             clipToPadding = false
         }
 
-        // Exact 16:9 aspect-locked outer focusable slot with 4dp bleed for unclipped gold aura
-        val cardSlot = AspectFrameLayout(ctx, 16f / 9f).apply {
+        // Outer focusable slot computes exact 16:9 inner cardBody height + 4dp bleed on all sides
+        val cardSlot = AspectFrameLayout(ctx, 16f / 9f, bleed).apply {
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
@@ -111,7 +111,7 @@ class HorizonAppGridAdapter(
         val artViews = HorizonArtBinder.createViews(
             ctx = ctx,
             cardRadiusDp = CARD_RADIUS_DP,
-            squareIconSizeDp = 46f
+            squareIconSizeDp = 44f
         )
         cardBody.addView(artViews.bannerView)
         cardBody.addView(artViews.iconView)
@@ -143,18 +143,21 @@ class HorizonAppGridAdapter(
         cardSlot.addView(cardBody)
         cardSlot.addView(focusHalo)
 
+        val labelPadX = HorizonTheme.dp(ctx, 8f)
         val label = TextView(ctx).apply {
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
             ).apply {
-                topMargin = HorizonTheme.dp(ctx, 5f)
+                topMargin = HorizonTheme.dp(ctx, 4f)
             }
+            minHeight = HorizonTheme.dp(ctx, 19f)
+            setPadding(labelPadX, 0, labelPadX, 0)
             gravity = Gravity.CENTER
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
             setTextColor(HorizonTheme.TEXT_SECONDARY)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
             typeface = Typeface.create("sans-serif", Typeface.NORMAL)
         }
 

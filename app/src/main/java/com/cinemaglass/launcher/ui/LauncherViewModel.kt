@@ -66,7 +66,7 @@ data class LauncherUiState(
     val ambientScreensaverActive: Boolean = false,
     val dockFocusRequestTick: Long = 0L,
     val toastMessage: String? = null,
-    val currentVersionName: String = "4.1.0",
+    val currentVersionName: String = "4.2.0",
     val updateState: UpdateState = UpdateState.Idle
 ) {
     val activeDockStyle: DockStyle
@@ -314,7 +314,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         val apps = appRepo.loadInstalledApps()
         val currentPrefs = _uiState.value.prefs
         if (!currentPrefs.dockSeeded && apps.isNotEmpty()) {
-            val defaults = appRepo.pickDefaultDockPackages(apps, maxCount = 7)
+            val defaults = appRepo.pickDefaultDockPackages(apps, maxCount = 10)
             prefsRepo.seedPinnedIfEmpty(defaults)
         }
         updateStateRecomputed { it.copy(allApps = apps) }
@@ -637,13 +637,30 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun reorderPinned(pkg: String, direction: Int) {
-        // Optimistic update so rapid D-pad Left/Right moves tiles instantaneously at 60fps
+        // Optimistic update so rapid D-pad Left/Right/Up/Down moves tiles instantaneously at 60fps
         updateStateRecomputed { s ->
             val updated = PreferencesRepository.reorderPinnedList(s.prefs.pinnedPackages, pkg, direction)
             s.copy(prefs = s.prefs.copy(pinnedPackages = updated))
         }
         viewModelScope.launch {
             prefsRepo.reorderPinned(pkg, direction)
+        }
+    }
+
+    fun fillHomeWallToTen() = viewModelScope.launch {
+        val s = _uiState.value
+        val current = s.prefs.pinnedPackages
+        if (current.size >= 10) return@launch
+        val extras = appRepo.pickDefaultDockPackages(s.visibleApps, maxCount = 10)
+            .filterNot { it in current }
+        val remaining = (10 - current.size).coerceAtLeast(0)
+        val toAdd = (extras + s.visibleApps.map { it.packageName }.filterNot { it in current || it in extras })
+            .take(remaining)
+        for (pkg in toAdd) {
+            prefsRepo.togglePinned(pkg)
+        }
+        if (toAdd.isNotEmpty()) {
+            showToast("Filled Home Wall to ${current.size + toAdd.size} apps")
         }
     }
 

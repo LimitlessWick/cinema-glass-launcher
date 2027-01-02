@@ -166,16 +166,16 @@ class LauncherLogicTest {
     @Test
     fun updateParser_acceptsOnlyNewerHttpsManifests() {
         val newerJson = """
-            {"versionCode": 15, "versionName": "4.1.0", "apkUrl": "https://limitlesswick.github.io/cinema-glass-launcher/cg.apk", "notes": "Horizon Noir: brandless pure Android Views TV launcher"}
+            {"versionCode": 16, "versionName": "4.2.0", "apkUrl": "https://limitlesswick.github.io/cinema-glass-launcher/cg.apk", "notes": "Dusk Horizon 2x5 Wall"}
         """.trimIndent()
-        val parsed = UpdateRepository.parseUpdateInfo(newerJson, currentVersionCode = 14L)
+        val parsed = UpdateRepository.parseUpdateInfo(newerJson, currentVersionCode = 15L)
         assertNotNull(parsed)
-        assertEquals(15, parsed?.versionCode)
-        assertEquals("4.1.0", parsed?.versionName)
+        assertEquals(16, parsed?.versionCode)
+        assertEquals("4.2.0", parsed?.versionName)
 
         // Equal or older returns null
-        assertNull(UpdateRepository.parseUpdateInfo(newerJson, currentVersionCode = 15L))
         assertNull(UpdateRepository.parseUpdateInfo(newerJson, currentVersionCode = 16L))
+        assertNull(UpdateRepository.parseUpdateInfo(newerJson, currentVersionCode = 17L))
 
         // HTTP URL rejected
         val httpJson = """
@@ -209,6 +209,10 @@ class LauncherLogicTest {
         assertEquals(
             com.cinemaglass.launcher.ui.horizon.HorizonArtBinder.BannerFitMode.FULL_BLEED_16_9,
             com.cinemaglass.launcher.ui.horizon.HorizonArtBinder.classifyBannerAspect(400, 225)
+        )
+        assertEquals(
+            com.cinemaglass.launcher.ui.horizon.HorizonArtBinder.BannerFitMode.FIT_PADDED_WIDE,
+            com.cinemaglass.launcher.ui.horizon.HorizonArtBinder.classifyBannerAspect(320, 160)
         )
         assertEquals(
             com.cinemaglass.launcher.ui.horizon.HorizonArtBinder.BannerFitMode.FIT_PADDED_WIDE,
